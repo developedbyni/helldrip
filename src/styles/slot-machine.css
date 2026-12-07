@@ -1,0 +1,276 @@
+/* ==================== TOP-MIDDLE MECHANICAL SLOT MACHINE ==================== */
+#toastMsg { color: #f2b97e !important; }
+#gameScreen.slot-open .obj-box {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#gameScreen.slot-open #bannerMsg { top: 204px; }
+#gameScreen.slot-open #toastMsg { top: 244px; }
+#gameScreen #rewardMachine {
+  position: absolute !important;
+  top: calc(10px + env(safe-area-inset-top)) !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  z-index: 44 !important;
+  display: flex;
+  align-items: center;
+  width: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  pointer-events: none;
+  animation: smDropIn 0.28s cubic-bezier(0.18, 0.85, 0.3, 1.08);
+}
+#gameScreen #rewardMachine.closing {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-18px) !important;
+  transition: opacity 0.28s ease, transform 0.28s ease;
+}
+@keyframes smDropIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+.sm-cabinet {
+  width: min(366px, 84vw);
+  background: #171516;
+  border: 2px solid #8a6c3e;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 178, 0.26), 0 14px 36px rgba(0, 0, 0, 0.86);
+}
+#rewardMachine.major .sm-cabinet {
+  border-color: #eab973;
+}
+#rewardMachine.jackpot .sm-cabinet {
+  border-color: #f7d67e;
+  box-shadow: inset 0 0 18px rgba(247, 214, 126, 0.3), 0 0 30px rgba(240, 102, 72, 0.58), 0 14px 36px rgba(0, 0, 0, 0.88);
+}
+.sm-marquee {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: linear-gradient(180deg, #2b211c, #191516);
+  border-bottom: 1px solid #634d34;
+}
+.sm-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.sm-title small {
+  font: 700 10px/1 var(--gate-mono);
+  letter-spacing: 0.14em;
+  color: #eab973;
+}
+.sm-title strong {
+  font: 800 18px/1 var(--display);
+  letter-spacing: 0.06em;
+  color: var(--gate-bone);
+}
+.sm-bulbs {
+  display: flex;
+  gap: 5px;
+}
+.sm-bulbs i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  background: #eab973;
+  box-shadow: 0 0 6px #eab973;
+  animation: smBulb 0.55s steps(2) infinite;
+}
+.sm-bulbs i:nth-child(2) {
+  background: #f06648;
+  box-shadow: 0 0 6px #f06648;
+  animation-delay: 0.18s;
+}
+.sm-bulbs i:nth-child(3) {
+  animation-delay: 0.36s;
+}
+#rewardMachine.jackpot .sm-bulbs i {
+  animation-duration: 0.22s;
+}
+@keyframes smBulb {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.sm-stage {
+  position: relative;
+  padding: 8px 14px;
+  background: #0e0c0d;
+}
+.sm-payline {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 4;
+  pointer-events: none;
+}
+.sm-payline::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+  background: rgba(240, 102, 72, 0.38);
+}
+.sm-payline span {
+  position: relative;
+  font: 700 11px/1 var(--gate-mono);
+  color: #f06648;
+  text-shadow: 0 0 6px rgba(240, 102, 72, 0.7);
+}
+#rewardMachine.jackpot .sm-payline::before {
+  background: rgba(247, 214, 126, 0.78);
+}
+#rewardMachine.jackpot .sm-payline span {
+  color: #f7d67e;
+}
+.sm-reels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  position: relative;
+  z-index: 2;
+}
+.sm-win {
+  position: relative;
+  height: 82px;
+  overflow: hidden;
+  background: #1a1719;
+  border: 1px solid #4c413b;
+}
+.sm-win::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(10, 8, 9, 0.88) 0%, rgba(10, 8, 9, 0.12) 26%, rgba(10, 8, 9, 0) 50%, rgba(10, 8, 9, 0.12) 74%, rgba(10, 8, 9, 0.88) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), inset 0 -1px 0 rgba(0, 0, 0, 0.7);
+}
+.sm-win.locked {
+  border-color: #eab973;
+  background: #241d19;
+}
+.sm-strip {
+  will-change: transform;
+}
+.sm-cell {
+  height: 46px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  color: var(--rc, #f1e7d2);
+}
+.sm-ico {
+  font-size: 14px;
+  line-height: 1;
+}
+.sm-cell b {
+  font: 800 15px/1 var(--display);
+  letter-spacing: 0.06em;
+  color: var(--rc, #f1e7d2);
+}
+.sm-payout {
+  padding: 6px 10px;
+  border-top: 1px solid #3a312c;
+  background: #1c191a;
+  text-align: center;
+  font: 700 11px/1.25 var(--gate-mono);
+  letter-spacing: 0.07em;
+  color: var(--gate-bone);
+}
+#rewardMachine.jackpot .sm-payout {
+  background: #332515;
+  color: #ffe28c;
+}
+/* Right-side mechanical pull lever (non-squashing track + ball) */
+.sm-lever {
+  --pull: 0;
+  position: relative;
+  width: 24px;
+  height: 92px;
+  margin-left: -2px;
+}
+.sm-slot {
+  position: absolute;
+  left: 0;
+  top: 24px;
+  width: 11px;
+  height: 44px;
+  background: #221d1b;
+  border: 2px solid #8a6c3e;
+  border-left: 0;
+}
+.sm-slot::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  background: #0b090a;
+}
+.sm-rod {
+  position: absolute;
+  left: 11px;
+  top: calc(14px + var(--pull) * 28px);
+  width: 4px;
+  height: calc(32px - var(--pull) * 8px);
+  background: linear-gradient(90deg, #cfc5b8, #736860);
+  border-radius: 2px;
+}
+.sm-knob {
+  position: absolute;
+  left: 6px;
+  top: calc(4px + var(--pull) * 58px);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, #ffb099, #f06648 56%, #872017);
+  border: 1px solid #3b120e;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+@media (max-height: 520px) {
+  .coin-copy strong { font-size: 20px; }
+  #gameScreen #abilityKey { top: 74px; min-width: 118px; }
+  #gameScreen #slotKey { top: 104px; min-width: 118px; font-size: 10px; }
+  #gameScreen #mapKey { top: 88px; }
+  #gameScreen #supplyGuide { top: 114px; }
+  #gameScreen #humanVitals { top: 60px !important; }
+}
+
+
+/* Dress Top-Middle Mechanical Slot Machine in matching weathered iron & riveted brass */
+.sm-cabinet {
+  background: repeating-linear-gradient(0deg, #1b1819 0 2px, #211d1e 2px 4px) !important;
+  border: 3px solid #6e5633 !important;
+  outline: 2px solid #0b090a !important;
+  box-shadow: inset 2px 2px 0 rgba(255, 232, 178, 0.14), inset -2px -2px 0 #0d0a0b, 6px 6px 0 rgba(0, 0, 0, 0.75) !important;
+}
+.sm-marquee {
+  background: #141112 !important;
+  border-bottom: 2px solid #59462d !important;
+}
+.sm-win {
+  border: 2px solid #4a403c !important;
+  box-shadow: inset 0 0 0 1px #0c0a0b;
+}
+.sm-win.locked {
+  border-color: #d8b263 !important;
+}
+.sm-payout {
+  background: #131011 !important;
+  border-top: 2px solid #4a403c !important;
+}
+

@@ -1,0 +1,488 @@
+/* Gatefold Pause & Settings Modal */
+.gate-backdrop {
+  background: rgba(10, 9, 10, 0.82) !important;
+  backdrop-filter: blur(3px);
+  z-index: 60 !important;
+}
+.gate-modal {
+  width: min(540px, 94vw);
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--gate-bg);
+  color: var(--gate-bone);
+  border: 1px solid #594b45;
+  box-shadow: inset 3px 0 0 var(--gate-red), 0 24px 64px rgba(0, 0, 0, 0.78);
+  overflow: hidden;
+  font: 14px/1.4 Arial, sans-serif;
+}
+.gate-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px 14px 22px;
+  border-bottom: 1px solid var(--gate-rule);
+}
+.gate-head small {
+  display: block;
+  font: 700 11px/1.2 var(--gate-mono);
+  letter-spacing: 0.14em;
+  color: var(--gate-red);
+  text-transform: uppercase;
+}
+.gate-head h2 {
+  margin: 3px 0 0;
+  padding: 0;
+  border: 0;
+  font: 800 32px/0.95 var(--display) !important;
+  letter-spacing: 0.04em;
+  color: var(--gate-bone) !important;
+  text-transform: uppercase;
+}
+.gate-close {
+  border: 1px solid #524743;
+  background: #1f1c1d;
+  color: var(--gate-muted);
+  font: 700 11px/1 var(--gate-mono);
+  letter-spacing: 0.08em;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+.gate-close:hover {
+  border-color: var(--gate-red);
+  color: var(--gate-bone);
+}
+.gate-tabs {
+  display: flex;
+  gap: 24px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--gate-rule);
+  background: #141314;
+}
+.gate-tabs button {
+  margin: 0 0 -1px;
+  padding: 11px 0 9px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--gate-muted);
+  font: 800 18px/1 var(--display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.gate-tabs button[aria-pressed='true'] {
+  color: var(--gate-bone);
+  border-bottom-color: var(--gate-red);
+}
+.gate-tabs button:hover {
+  color: #fff;
+}
+.gate-body {
+  padding: 18px 22px 22px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+.pause-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.pause-strip > div {
+  background: #1d1b1c;
+  border: 1px solid #3b3432;
+  padding: 9px 10px;
+}
+.pause-strip small {
+  display: block;
+  font: 700 10px/1.1 var(--gate-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gate-muted);
+}
+.pause-strip strong {
+  display: block;
+  margin-top: 4px;
+  font: 800 18px/1 var(--display);
+  letter-spacing: 0.03em;
+  color: var(--gate-bone);
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pause-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pause-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.gate-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 46px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 1px solid #544844;
+  background: #201d1e;
+  color: var(--gate-bone);
+  font: 800 20px/1 var(--display);
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.gate-btn:hover {
+  background: #2d2624;
+  border-color: #8f776a;
+}
+.gate-btn.primary {
+  justify-content: flex-start;
+  background: var(--gate-red);
+  border-color: var(--gate-red);
+  color: #181212;
+  min-height: 52px;
+  font-size: 23px;
+}
+.gate-btn.primary:hover {
+  background: #ff8262;
+  border-color: #ff8262;
+}
+.gate-btn.primary kbd {
+  margin-left: auto;
+  font: 700 10px/1 var(--gate-mono);
+  letter-spacing: 0.08em;
+  border: 1px solid #8e3828;
+  border-bottom-width: 2px;
+  padding: 5px 6px;
+  color: #181212;
+}
+.gate-btn.danger {
+  color: #e9a395;
+  border-color: #5b3833;
+}
+.gate-btn.danger:hover {
+  background: #351d1a;
+  border-color: var(--gate-red);
+  color: #ffdcd5;
+}
+.gate-set-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #2d2827;
+  font: 600 13px/1.2 Arial, sans-serif;
+  color: #ddd4c4;
+}
+.gate-set-row:last-of-type {
+  border-bottom: 0;
+}
+.gate-set-row b {
+  color: var(--gate-red);
+  font-family: var(--gate-mono);
+}
+.gate-set-row input[type='range'] {
+  width: 150px;
+  accent-color: var(--gate-red);
+  cursor: pointer;
+}
+.gate-seg {
+  display: flex;
+  gap: 4px;
+}
+.gate-chip {
+  border: 1px solid #4d433f;
+  background: #201d1e;
+  color: var(--gate-muted);
+  font: 700 11px/1 var(--gate-mono);
+  letter-spacing: 0.06em;
+  padding: 7px 10px;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+.gate-chip:hover {
+  border-color: #8c7669;
+  color: var(--gate-bone);
+}
+.gate-chip.selected {
+  background: #352520;
+  border-color: var(--gate-red);
+  color: var(--gate-bone);
+}
+.gate-foot-row {
+  margin-top: 14px;
+}
+.ctrl-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.ctrl-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #1d1b1c;
+  border: 1px solid #352f2d;
+}
+.ctrl-item kbd {
+  flex: none;
+  min-width: 58px;
+  text-align: center;
+  font: 700 11px/1 var(--gate-mono);
+  color: var(--gate-bone);
+  background: #121112;
+  border: 1px solid #594b45;
+  border-bottom-width: 2px;
+  padding: 5px 6px;
+}
+.ctrl-item span {
+  font: 13px/1.2 Arial, sans-serif;
+  color: #d6cdc0;
+}
+.ctrl-mobile-note {
+  margin-top: 12px;
+  font: 12px/1.45 Arial, sans-serif;
+  color: var(--gate-muted);
+}
+
+/* Dramatic Death Sequence Layers & Gatefold Ledger */
+#deathDripCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 42;
+  pointer-events: none;
+  opacity: 0;
+  image-rendering: pixelated;
+  transition: opacity 0.2s ease;
+}
+#deathDripCanvas.active {
+  opacity: 1;
+}
+#deathFlash {
+  position: absolute;
+  inset: 0;
+  z-index: 43;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 224, 210, 0.9), rgba(224, 34, 46, 0.85) 55%, rgba(60, 4, 10, 0.95) 100%);
+}
+.death-overlay {
+  background: radial-gradient(ellipse at 50% 45%, rgba(24, 10, 12, 0.45), rgba(10, 8, 9, 0.88)) !important;
+  z-index: 55 !important;
+  opacity: 0;
+  transition: opacity 0.55s ease;
+}
+.death-overlay.active {
+  display: flex;
+  opacity: 1;
+}
+.death-stage {
+  width: min(560px, 92vw);
+  text-align: center;
+  padding: 26px 24px 28px;
+  color: var(--gate-bone);
+}
+.death-kicker {
+  font: 700 11px/1 var(--gate-mono);
+  letter-spacing: 0.28em;
+  color: var(--gate-red);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.death-overlay.victory .death-kicker {
+  color: var(--gate-gold);
+}
+.death-stage h2 {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font: 800 clamp(54px, 9.5vw, 96px)/0.92 var(--display) !important;
+  text-transform: uppercase;
+  color: var(--gate-bone) !important;
+  letter-spacing: 0.22em;
+  text-shadow: 4px 5px 0 #4d1411, 0 12px 36px rgba(0, 0, 0, 0.85);
+  transform: scale(1.09);
+  transition: letter-spacing 0.75s cubic-bezier(0.16, 0.84, 0.24, 1), transform 0.75s cubic-bezier(0.16, 0.84, 0.24, 1);
+}
+.death-overlay.active .death-stage h2 {
+  letter-spacing: 0.06em;
+  transform: scale(1);
+}
+.death-overlay.victory .death-stage h2 {
+  text-shadow: 4px 5px 0 #473215, 0 12px 36px rgba(0, 0, 0, 0.85);
+}
+.death-rule {
+  height: 2px;
+  width: 0;
+  margin: 16px auto 14px;
+  background: var(--gate-red);
+  transition: width 0.65s cubic-bezier(0.16, 0.84, 0.24, 1) 0.12s;
+}
+.death-overlay.active .death-rule {
+  width: 100%;
+}
+.death-overlay.victory .death-rule {
+  background: var(--gate-gold);
+}
+.death-cause {
+  font: italic 17px/1.35 Georgia, 'Times New Roman', serif;
+  color: #dfd2be;
+  margin: 0 0 22px;
+}
+.death-ledger,
+.death-submeta,
+.death-actions {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.death-overlay.reveal-ledger .death-ledger,
+.death-overlay.reveal-ledger .death-submeta,
+.death-overlay.reveal-ledger .death-actions {
+  opacity: 1;
+  transform: translateY(0);
+}
+.death-ledger {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.death-ledger > div {
+  background: rgba(22, 21, 22, 0.92);
+  border: 1px solid #4c423f;
+  padding: 10px 8px;
+}
+.death-ledger small {
+  display: block;
+  font: 700 10px/1.1 var(--gate-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gate-muted);
+}
+.death-ledger strong {
+  display: block;
+  margin-top: 4px;
+  font: 800 20px/1 var(--display);
+  color: var(--gate-bone);
+  text-transform: uppercase;
+}
+.death-submeta {
+  font: 11px/1.4 var(--gate-mono);
+  letter-spacing: 0.12em;
+  color: var(--gate-muted);
+  text-transform: uppercase;
+  margin-bottom: 18px;
+}
+.death-actions {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 10px;
+}
+.death-overlay.victory .gate-btn.primary {
+  background: var(--gate-gold);
+  border-color: var(--gate-gold);
+}
+@media (max-width: 560px) {
+  .pause-strip, .death-ledger { grid-template-columns: 1fr 1fr; }
+  .ctrl-grid, .death-actions { grid-template-columns: 1fr; }
+  .gate-set-row { flex-wrap: wrap; }
+}
+
+
+/* Raw OG DOOM Vertical Pause Menu (kills SaaS 4-card strip & kbd pills) */
+.gate-modal {
+  background: #151213 !important;
+  border: 3px solid #4c423e !important;
+  outline: 2px solid #0a0809 !important;
+  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.85) !important;
+  border-left: 3px solid #4c423e !important;
+}
+.gate-head {
+  background: #1c1718 !important;
+  border-bottom: 2px solid #3c3330 !important;
+}
+.gate-head h2 {
+  color: #e64234 !important;
+  text-shadow: 3px 3px 0 #090708 !important;
+  letter-spacing: 0.1em !important;
+}
+.doom-run-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px 14px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #352d2b;
+  font: 700 11px/1 var(--gate-mono);
+  letter-spacing: 0.1em;
+  color: #a89e92;
+}
+.doom-run-line i { font-style: normal; color: #5c504b; }
+.doom-run-line b { color: #f1e7d2; }
+.doom-menu-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.doom-menu-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 12px;
+  background: transparent;
+  border: 0;
+  color: #d8cebe;
+  font: 800 24px/1 var(--display);
+  letter-spacing: 0.08em;
+  text-align: left;
+  cursor: pointer;
+  text-shadow: 2px 2px 0 #090708;
+  transition: color 0.08s, transform 0.08s;
+}
+.doom-menu-item.primary { color: #f7d279; }
+.doom-menu-item.danger { color: #c46a60; }
+.doom-menu-item:hover,
+.doom-menu-item:focus-visible {
+  color: #f06648;
+  transform: translateX(4px);
+  outline: none;
+}
+.doom-menu-item .skull-ptr {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  opacity: 0;
+  background: #f06648;
+  box-shadow:
+    0 0 0 2px #090708,
+    3px 4px 0 -2px #090708 inset,
+    -3px 4px 0 -2px #090708 inset;
+  clip-path: polygon(15% 0, 85% 0, 100% 25%, 100% 70%, 78% 70%, 78% 100%, 22% 100%, 22% 70%, 0 70%, 0 25%);
+}
+.doom-menu-item.primary .skull-ptr,
+.doom-menu-item:hover .skull-ptr,
+.doom-menu-item:focus-visible .skull-ptr {
+  opacity: 1;
+}
+@media (max-height: 520px) {
+  #gameScreen #radarCanvas { width: 62px !important; height: 62px !important; }
+  #gameScreen #mapKey { top: 72px !important; }
+  #gameScreen #supplyGuide { top: 86px !important; }
+}

@@ -1,0 +1,935 @@
+import { BOSS_VARIANTS, CPS, DIFFS, RES_LIST, WEAPONS } from '../config';
+import { autoTrack, menuMusicStop, setTrack, startMusic } from '../audio/music';
+import { initAudio, playSfx } from '../audio/sfx';
+import { ensureBossVariant, spawnPickupBurst } from '../art/sprites';
+import { createInitialPayload, fx, lv, rt, session, settings, world } from '../state';
+import type { EnemyEntity, EnemyType } from '../types';
+import { byId, enemyDisplayName, showBanner, showToast, updateHud, updateWepPills } from '../ui/hud';
+import { bfs, castRay, findFreeTile, findSpawn, isWalkable, updateLevelOverlay } from '../world/level';
+import { generateMaps } from '../world/maps';
+import {
+  damageHuman,
+  damagePlayer,
+  damageRelic,
+  endGame,
+  fireWeapon,
+  getMods,
+  resetDeathVisuals,
+  rocketExplode,
+  switchWeapon,
+  updateDeathSequence,
+} from './combat';
+import { renderGame } from './raycaster';
+import { getMaxMag, startRewardSpin, updateRewardSpin } from './slotMachine';
+
+const TAU = Math.PI * 2;
+
+export function resizeGameCanvas(): void {
+  const gameCanvas = byId<HTMLCanvasElement>('gameCanvas');
+  if (!gameCanvas) return;
+  const gCtx = gameCanvas.getContext('2d')!;
+  const r = RES_LIST[settings.resIdx];
+  gameCanvas.width = r.w;
+  gameCanvas.height = r.h;
+  rt.frameImg = gCtx.createImageData(r.w, r.h);
+  rt.frameBuf32 = new Uint32Array(rt.frameImg.data.buffer);
+}
+
+export function spawnAngel(type: EnemyType, pos?: { x: number; y: number }): void {
+  const p = pos || findSpawn();
+  const df = DIFFS[session.selectedDiff];
+  const ws = 1 + (rt.wave - 1) * 0.06;
+  const statsMap: Record<EnemyType, { hp: number; spd: number; dmg: number; range: number; rate: number; coins: number; sz: number; z: number }> = {
+    cherub: { hp: 52, spd: 1.55, dmg: 9, range: 1.9, rate: 1.25, coins: 22, sz: 0.78, z: 0.35 },
+    lancer: { hp: 105, spd: 1.25, dmg: 14, range: 2.3, rate: 1.55, coins: 35, sz: 1.0, z: 0.0 },
+    ophanim: { hp: 95, spd: 1.05, dmg: 14, range: 11, rate: 2.0, coins: 45, sz: 0.9, z: 0.75 },
+    inquisitor: { hp: 135, spd: 1.0, dmg: 16, range: 10, rate: 2.1, coins: 55, sz: 1.05, z: 0.2 },
+    boss: { hp: 1100, spd: 1.18, dmg: 24, range: 12, rate: 1.45, coins: 260, sz: 1.5, z: 0.05 },
+  };
+  const st = statsMap[type];
+  const e: EnemyEntity = {
+    type,
+    x: p.x,
+    y: p.y,
+    hp: st.hp * df.eHp * ws,
+    maxHp: st.hp * df.eHp * ws,
+    spd: st.spd * df.eSpd * (1 + Math.min(0.26, (rt.wave - 1) * 0.012)),
+    dmg: st.dmg * df.eDmg * (1 + 0.045 * Math.log2(Math.max(1, rt.wave))),
+    range: st.range,
+    rate: st.rate / (df.eRate * (1 + Math.min(0.42, (rt.wave - 1) * 0.013))),
+    coins: Math.round(st.coins * df.coins),
+    sz: st.sz,
+    z: st.z,
+    cd: 1.0 + Math.random() * 0.6,
+    windup: 0,
+    pain: 0,
+    age: 0,
+  };
+  if (session.selectedMode === 'escort') e.huntsHuman = ++rt.payload.spawnSerial % 3 !== 0;
+  rt.enemies.push(e);
+
+  if (type === 'boss') {
+    rt.bossEntity = e;
+    const bar = byId('bossBar');
+    if (bar) bar.style.display = 'block';
+    playSfx('boss');
+    if (session.selectedMode === 'survival') {
+      if (fx.mini && rt.wave % 4 !== 0) {
+        fx.mini = 0;
+        e.name = 'ELITE SERAPH';
+        e.abil = 'dash';
+        e.hp = e.maxHp = e.maxHp * 0.5;
+        e.sz *= 0.85;
+        ensureBossVariant('mini', 'rgba(0,210,170,.5)');
+        e.spr = 'mini';
+        rt.bossEntity = e;
+        showBanner('ELITE SERAPH ARRIVES!');
+        return;
+      }
+      const i = (Math.floor(rt.wave / 4) - 1 + 4) % 4;
+      const b = BOSS_VARIANTS[i];
+      e.name = b[0];
+      e.abil = b[1];
+      e.hp = e.maxHp = e.maxHp * (1 + 0.3 * i);
+      ensureBossVariant(`b${i}`, b[2]);
+      if (b[2]) e.spr = `b${i}`;
+      showBanner(`${b[0]} DESCENDS!`);
+    } else {
+      showBanner('ARCHANGEL MALAKIEL DESCENDS!');
+    }
+  }
+}
+
+export function startWave(w: number): void {
+  rt.wave = w;
+  showBanner(`WAVE ${w} STARTED`);
+  if (session.gm) setTrack(autoTrack());
+  const df = DIFFS[session.selectedDiff];
+  const n = Math.min(120, 4 + w * 2 + df.elites);
+  rt.spawnQueue = [];
+  rt.spawnTimer = 0;
+  for (let i = 0; i < n; i++) {
+    const r = Math.random();
+    rt.spawnQueue.push(
+      w >= 3 && r < 0.22
+        ? 'ophanim'
+        : w >= 3 && r < 0.42
+          ? 'inquisitor'
+          : w >= 2 && r < 0.7
+            ? 'lancer'
+            : 'cherub',
+    );
+  }
+  if (w % 4 === 0) rt.spawnQueue.push('boss');
+  if (session.selectedMode === 'survival' && w % 3 === 0 && w % 4 !== 0) {
+    rt.spawnQueue.push('boss');
+    fx.mini = 1;
+  }
+
+  lv.items = lv.items.filter((i) => !i.tmp);
+  lv.items.forEach((i) => {
+    i.got = 0;
+  });
+  for (const t of ['h', 'm', 'a'] as const) {
+    const p = findFreeTile(3);
+    lv.items.push({ x: p.x, y: p.y, t, got: 0, tmp: 1 });
+  }
+  lv.items = lv.items.filter((i) => !i.tmp || !i.got);
+}
+
+export function spawnEscortPack(n: number): void {
+  for (let i = 0; i < n; i++) {
+    const r = Math.random();
+    const t: EnemyType = r < 0.25 ? 'ophanim' : r < 0.55 ? 'lancer' : 'cherub';
+    let p: { x: number; y: number } | null = null;
+    for (let k = 0; k < 12 && !p; k++) {
+      const x = Math.min(41, rt.payload.x + 6 + Math.random() * 7);
+      const y = 9 + Math.random() * 10;
+      if (isWalkable(x, y, 0.3)) p = { x, y };
+    }
+    spawnAngel(t, p || findSpawn());
+  }
+}
+
+function stepEnemy(e: EnemyEntity, dx: number, dy: number, dist: number, dt: number, fl: Int16Array | null): void {
+  let ux = dx / (dist || 1);
+  let uy = dy / (dist || 1);
+  if (fl && castRay(e.x, e.y, Math.atan2(dy, dx)).dist < dist - 0.3) {
+    const W = world.wallMap[0].length;
+    const cx = Math.floor(e.x);
+    const cy = Math.floor(e.y);
+    let best = fl[cy * W + cx];
+    let bx = -1;
+    let by = -1;
+    if (best > 0) {
+      for (const [a, b] of [
+        [1, 0], [-1, 0], [0, 1], [0, -1],
+        [1, 1], [1, -1], [-1, 1], [-1, -1],
+      ]) {
+        const nx = cx + a;
+        const ny = cy + b;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= world.wallMap.length) continue;
+        if (a && b && (world.wallMap[cy][nx] > 0 || world.wallMap[ny][cx] > 0)) continue;
+        const v = fl[ny * W + nx];
+        if (v >= 0 && v < best) {
+          best = v;
+          bx = nx;
+          by = ny;
+        }
+      }
+    }
+    if (bx >= 0) {
+      const tx = bx + 0.5 - e.x;
+      const ty = by + 0.5 - e.y;
+      const l = Math.hypot(tx, ty) || 1;
+      ux = tx / l;
+      uy = ty / l;
+    }
+  }
+  for (const o of rt.enemies) {
+    if (o === e) continue;
+    const ox = e.x - o.x;
+    const oy = e.y - o.y;
+    const d = Math.hypot(ox, oy);
+    if (d < 0.7 && d > 0.001) {
+      ux += (ox / d) * (0.7 - d) * 1.6;
+      uy += (oy / d) * (0.7 - d) * 1.6;
+    }
+  }
+  const l = Math.hypot(ux, uy) || 1;
+  ux /= l;
+  uy /= l;
+  for (const a of [0, 0.7, -0.7, 1.4, -1.4]) {
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    const vx = ux * c - uy * sn;
+    const vy = ux * sn + uy * c;
+    const nx = e.x + vx * e.spd * dt;
+    const ny = e.y + vy * e.spd * dt;
+    if (isWalkable(nx, ny, 0.25)) {
+      e.x = nx;
+      e.y = ny;
+      return;
+    }
+    if (isWalkable(nx, e.y, 0.25)) {
+      e.x = nx;
+      return;
+    }
+    if (isWalkable(e.x, ny, 0.25)) {
+      e.y = ny;
+      return;
+    }
+  }
+}
+
+export function updateGame(dt: number): void {
+  if (rt.rewardSpin) updateRewardSpin(dt);
+  if (session.selectedMode === 'escort') {
+    rt.payload.quiet += dt;
+    if (!rt.payload.down && rt.payload.quiet > 4 && Math.hypot(rt.player.x - rt.payload.x, rt.player.y - rt.payload.y) < 3.4) {
+      rt.payload.ward = Math.min(60, rt.payload.ward + dt * 6);
+    }
+  }
+  const mods = getMods();
+  if (rt.shootCd > 0) rt.shootCd -= dt;
+  if (rt.muzzleFlash > 0) rt.muzzleFlash -= dt;
+  if (rt.wepKick > 0) rt.wepKick = Math.max(0, rt.wepKick - dt * 110);
+  if (rt.dmgFlash > 0) rt.dmgFlash -= dt;
+  if (rt.hitMarker > 0) rt.hitMarker -= dt;
+  if (rt.critMarker > 0) rt.critMarker -= dt;
+  if (rt.recoilPitch > 0) rt.recoilPitch = Math.max(0, rt.recoilPitch - dt * 0.42);
+  rt.swayX *= Math.max(0, 1 - dt * 10);
+  rt.swayY *= Math.max(0, 1 - dt * 10);
+
+  for (let i = rt.shells.length - 1; i >= 0; i--) {
+    const sh = rt.shells[i];
+    sh.life -= dt;
+    sh.x += sh.vx * dt;
+    sh.y += sh.vy * dt;
+    sh.vy += 2.3 * dt;
+    if (sh.life <= 0) rt.shells.splice(i, 1);
+  }
+  if (rt.hitDirTimer > 0) {
+    rt.hitDirTimer = Math.max(0, rt.hitDirTimer - dt);
+    const a = (rt.hitDirTimer / 0.45).toFixed(2);
+    (['L', 'R', 'B'] as const).forEach((k) => {
+      const el = byId(`hitDir${k}`);
+      if (el) el.style.opacity = k === rt.hitDirSide ? a : '0';
+    });
+  }
+
+  if (rt.player.abilCd > 0) rt.player.abilCd = Math.max(0, rt.player.abilCd - dt);
+  if (rt.player.deadeyeTime > 0) rt.player.deadeyeTime -= dt;
+  if (rt.player.rampageTime > 0) rt.player.rampageTime -= dt;
+  if (rt.player.dashTime > 0) rt.player.dashTime -= dt;
+  if (rt.player.shadowBoost > 0) rt.player.shadowBoost -= dt;
+  if (rt.portraitTimer > 0) {
+    rt.portraitTimer -= dt;
+    if (rt.portraitTimer <= 0) rt.portraitReact = 'normal';
+  }
+  rt.portraitLook = Math.round(Math.sin(performance.now() * 0.0012));
+
+  if (rt.reloadTimer > 0) {
+    const total = WEAPONS[rt.curWep].relTime / mods.rel;
+    rt.reloadTimer -= dt;
+    const prog = 1 - Math.max(0, rt.reloadTimer / total);
+    if (prog > 0.45 && rt.reloadStage === 1) {
+      rt.reloadStage = 2;
+      playSfx('reload2');
+    }
+    if (prog > 0.8 && rt.reloadStage === 2) {
+      rt.reloadStage = 3;
+      playSfx('reload3');
+    }
+    if (rt.reloadTimer <= 0) {
+      rt.reloadTimer = 0;
+      rt.reloadStage = 0;
+      const maxM = getMaxMag(rt.curWep);
+      if (WEAPONS[rt.curWep].inf) {
+        rt.wepMag[rt.curWep] = maxM;
+      } else {
+        const need = maxM - rt.wepMag[rt.curWep];
+        const take = Math.min(need, rt.wepRes[rt.curWep]);
+        rt.wepMag[rt.curWep] += take;
+        rt.wepRes[rt.curWep] -= take;
+      }
+    }
+  }
+
+  if (rt.player.z > 0 || rt.player.vz !== 0) {
+    rt.player.z += rt.player.vz * dt;
+    rt.player.vz -= 9.5 * dt;
+    if (rt.player.z <= 0) {
+      rt.player.z = 0;
+      rt.player.vz = 0;
+    }
+  }
+  if (rt.fireHeld) fireWeapon();
+
+  if (rt.keys['ArrowLeft']) rt.player.angle -= 2.2 * dt;
+  if (rt.keys['ArrowRight']) rt.player.angle += 2.2 * dt;
+  if (rt.keys['ArrowUp']) rt.player.pitch = Math.min(0.85, rt.player.pitch + 1.4 * dt);
+  if (rt.keys['ArrowDown']) rt.player.pitch = Math.max(-0.85, rt.player.pitch - 1.4 * dt);
+
+  const baseSpd = (rt.player.dashTime > 0 ? 7.8 : rt.keys['ShiftLeft'] || rt.joySprint ? 4.35 : 3.15) * mods.spd;
+  let fwd = 0;
+  let str = 0;
+  if (rt.keys['KeyW']) fwd += 1;
+  if (rt.keys['KeyS']) fwd -= 1;
+  if (rt.keys['KeyD']) str += 1;
+  if (rt.keys['KeyA']) str -= 1;
+  fwd -= rt.joyVec.y;
+  str += rt.joyVec.x;
+
+  let tx = Math.cos(rt.player.angle) * fwd + Math.cos(rt.player.angle + Math.PI / 2) * str;
+  let ty = Math.sin(rt.player.angle) * fwd + Math.sin(rt.player.angle + Math.PI / 2) * str;
+  const tLen = Math.hypot(tx, ty);
+  if (tLen > 0) {
+    tx = (tx / tLen) * baseSpd;
+    ty = (ty / tLen) * baseSpd;
+  }
+  const grounded = rt.player.z <= 0.01;
+  const accel = grounded ? (tLen > 0 ? 16 : 12) : tLen > 0 ? 5 : 1.2;
+  rt.player.vx += (tx - rt.player.vx) * Math.min(1, accel * dt);
+  rt.player.vy += (ty - rt.player.vy) * Math.min(1, accel * dt);
+
+  const nx = rt.player.x + rt.player.vx * dt;
+  const ny = rt.player.y + rt.player.vy * dt;
+  if (isWalkable(nx, rt.player.y)) rt.player.x = nx;
+  else rt.player.vx = 0;
+  if (isWalkable(rt.player.x, ny)) rt.player.y = ny;
+  else rt.player.vy = 0;
+
+  const spNow = Math.hypot(rt.player.vx, rt.player.vy);
+  rt.player.bobT = (rt.player.bobT || 0) + dt * spNow * 2.6;
+  rt.player.bob = grounded ? Math.sin(rt.player.bobT) * Math.min(1, spNow / 3) * 0.014 : (rt.player.bob || 0) * 0.9;
+  rt.player.fovK =
+    (rt.player.fovK || 0) + (((rt.keys['ShiftLeft'] || rt.joySprint) && spNow > 2 ? 0.07 : 0) - (rt.player.fovK || 0)) * Math.min(1, 8 * dt);
+
+  for (let i = rt.pickups.length - 1; i >= 0; i--) {
+    const pk = rt.pickups[i];
+    const d = Math.hypot(pk.x - rt.player.x, pk.y - rt.player.y);
+    if (d < 2.2) {
+      pk.x += (rt.player.x - pk.x) * 6 * dt;
+      pk.y += (rt.player.y - pk.y) * 6 * dt;
+    }
+    if (d < 0.75) {
+      if (pk.type === 'coin') {
+        rt.player.coins += pk.val || 0;
+        playSfx('coin');
+      } else if (pk.type === 'orb') {
+        rt.player.coins += 50;
+        rt.player.abilCd = Math.max(0, rt.player.abilCd - 8);
+        playSfx('orb');
+        showToast('SOUL BOUNTY · +50 COINS & ABILITY SURGE');
+      } else if (pk.type === 'hp') {
+        rt.player.hp = Math.min(rt.player.maxHp, rt.player.hp + 25);
+        playSfx('buy');
+      }
+      rt.pickups.splice(i, 1);
+    }
+  }
+
+  rt.nearStation = null;
+  for (const st of world.stations) {
+    if (Math.hypot(st.x - rt.player.x, st.y - rt.player.y) < 2.1) {
+      rt.nearStation = st;
+      break;
+    }
+  }
+  const ip = byId('interactPrompt');
+  const tb = byId('tBuy');
+  if (rt.nearStation) {
+    if (rt.nearStation.type === 'wep') {
+      const w = WEAPONS[rt.nearStation.wepId ?? 0];
+      if (ip) {
+        ip.textContent = rt.ownedWeps[w.id]
+          ? `[E] BUY ${w.short} AMMO · ${w.ammoCost} COINS`
+          : `[E] BUY ${w.name} · ${w.cost} COINS`;
+      }
+    } else if (ip) {
+      ip.textContent = '[E] SUPPLY SHRINE (+45 HP / +40 ARMOR) · 75 COINS';
+    }
+    if (ip) ip.style.display = 'block';
+    if (tb) {
+      tb.textContent = 'BUY';
+      tb.style.display = 'flex';
+    }
+  } else {
+    if (ip) ip.style.display = 'none';
+    if (tb) tb.style.display = 'none';
+  }
+
+  const rescue = session.selectedMode === 'escort' && rt.payload.down && Math.hypot(rt.player.x - rt.payload.x, rt.player.y - rt.payload.y) < 2.1;
+  const repair = session.selectedMode === 'protect' && rt.relic.hp < rt.relic.maxHp && Math.hypot(rt.relic.x - rt.player.x, rt.relic.y - rt.player.y) < 1.9;
+  if (rescue || repair) {
+    if (ip) {
+      ip.textContent = rescue ? '[E] Revive pilgrim' : '[E] Repair convoy · 60 coins';
+      ip.style.display = 'block';
+    }
+    if (tb) {
+      tb.textContent = rescue ? 'REVIVE' : 'REPAIR';
+      tb.style.display = 'flex';
+    }
+  }
+
+  rt.flowT -= dt;
+  if (rt.flowT <= 0) {
+    rt.flowT = 0.25;
+    rt.flowP = bfs(rt.player.x, rt.player.y);
+    rt.flowR = session.selectedMode === 'protect' ? bfs(rt.relic.x, rt.relic.y) : null;
+    rt.flowHuman = session.selectedMode === 'escort' ? bfs(rt.payload.x, rt.payload.y) : null;
+  }
+
+  for (const e of rt.enemies) {
+    if (e.pain > 0) e.pain -= dt;
+    let targetX = rt.player.x;
+    let targetY = rt.player.y;
+    let hitRel = false;
+    let hitHuman = false;
+    e.taunt = Math.max(0, (e.taunt || 0) - dt);
+    if (
+      session.selectedMode === 'escort' &&
+      !rt.payload.down &&
+      !e.taunt &&
+      (e.huntsHuman || Math.hypot(e.x - rt.payload.x, e.y - rt.payload.y) + 2 < Math.hypot(e.x - rt.player.x, e.y - rt.player.y))
+    ) {
+      targetX = rt.payload.x;
+      targetY = rt.payload.y;
+      hitHuman = true;
+    }
+    if (session.selectedMode === 'protect' && Math.hypot(e.x - rt.relic.x, e.y - rt.relic.y) < Math.hypot(e.x - rt.player.x, e.y - rt.player.y) + 2) {
+      targetX = rt.relic.x;
+      targetY = rt.relic.y;
+      hitRel = true;
+    }
+    const dx = targetX - e.x;
+    const dy = targetY - e.y;
+    const dist = Math.hypot(dx, dy);
+    const canSee = dist < e.range + 1 && castRay(e.x, e.y, Math.atan2(dy, dx)).dist + 0.05 >= dist;
+    if ((dist > e.range * 0.82 || !canSee) && e.windup <= 0) {
+      stepEnemy(e, dx, dy, dist, dt, hitRel ? rt.flowR : hitHuman ? rt.flowHuman : rt.flowP);
+      if (e.type === 'cherub' && dist > 1.3 && dist < 11) {
+        const perp = Math.atan2(dy, dx) + Math.PI / 2;
+        const wv = Math.sin((e.age || 0) * 5.2 + e.x) * 1.15 * dt;
+        const wx = e.x + Math.cos(perp) * wv;
+        const wy = e.y + Math.sin(perp) * wv;
+        if (isWalkable(wx, wy, 0.25)) {
+          e.x = wx;
+          e.y = wy;
+        }
+      }
+    } else if (e.type === 'ophanim' && e.windup <= 0 && canSee && dist > 3.5) {
+      const perp = Math.atan2(dy, dx) + (e.orbitDir || (e.orbitDir = Math.random() < 0.5 ? 1 : -1)) * (Math.PI / 2);
+      const wx = e.x + Math.cos(perp) * e.spd * 0.65 * dt;
+      const wy = e.y + Math.sin(perp) * e.spd * 0.65 * dt;
+      if (isWalkable(wx, wy, 0.28)) {
+        e.x = wx;
+        e.y = wy;
+      }
+    }
+    e.age = (e.age || 0) + dt;
+    if (e.age > 40 && dist > 20 && e.type !== 'boss') {
+      const sp = findSpawn();
+      e.x = sp.x;
+      e.y = sp.y;
+      e.age = 0;
+    }
+    e.cd -= dt;
+    if (e.windup > 0) {
+      e.windup -= dt;
+      if (e.type === 'lancer' && dist > 1.1 && dist < 4.4) {
+        const lx = e.x + (dx / Math.max(0.1, dist)) * 3.2 * dt;
+        const ly = e.y + (dy / Math.max(0.1, dist)) * 3.2 * dt;
+        if (isWalkable(lx, ly, 0.25)) {
+          e.x = lx;
+          e.y = ly;
+        }
+      }
+      if (e.windup <= 0) {
+        if (e.type === 'cherub' || e.type === 'lancer') {
+          if (canSee && dist <= e.range + 1.0) {
+            if (hitRel) damageRelic(e.dmg, enemyDisplayName(e));
+            else if (hitHuman) damageHuman(e.dmg);
+            else damagePlayer(e.dmg, enemyDisplayName(e), e.x, e.y);
+          }
+        } else {
+          const ang = Math.atan2(dy, dx);
+          const cnt = e.type === 'boss' ? 5 : e.type === 'inquisitor' ? 3 : 1;
+          const ownerName = enemyDisplayName(e);
+          for (let s = 0; s < cnt; s++) {
+            const sa = ang + (s - (cnt - 1) / 2) * 0.16;
+            rt.projectiles.push({
+              x: e.x,
+              y: e.y,
+              z: e.z + 0.4,
+              vx: Math.cos(sa) * 4.8,
+              vy: Math.sin(sa) * 4.8,
+              vz: ((0.5 + (hitHuman || hitRel ? 0 : rt.player.z) - (e.z + 0.4)) / Math.max(0.5, dist)) * 4.8,
+              fromPlayer: false,
+              dmg: e.dmg,
+              ownerName,
+              col: e.type === 'boss' ? '#f0463c' : '#eab973',
+            });
+          }
+        }
+      }
+    } else if (e.cd <= 0 && canSee && dist <= e.range + 0.6) {
+      e.cd = e.rate;
+      e.windup = 0.34;
+      if (dist < 10) playSfx(e.type === 'cherub' || e.type === 'lancer' ? 'ewind_melee' : 'ewind_cast');
+    }
+  }
+
+  for (let i = rt.projectiles.length - 1; i >= 0; i--) {
+    const pr = rt.projectiles[i];
+    pr.x += pr.vx * dt;
+    pr.y += pr.vy * dt;
+    pr.z += (pr.vz || 0) * dt;
+    if ((world.wallMap[Math.floor(pr.y)]?.[Math.floor(pr.x)] ?? 0) > 0 || pr.z < 0) {
+      if (pr.fromPlayer) rocketExplode(pr.x, pr.y, pr.dmg);
+      rt.projectiles.splice(i, 1);
+      continue;
+    }
+    if (pr.fromPlayer) {
+      let hit = false;
+      for (const e of [...rt.enemies, ...rt.pylons]) {
+        if (Math.hypot(pr.x - e.x, pr.y - e.y) < 0.8) {
+          rocketExplode(pr.x, pr.y, pr.dmg);
+          hit = true;
+          break;
+        }
+      }
+      if (hit) {
+        rt.projectiles.splice(i, 1);
+        continue;
+      }
+    } else {
+      if (Math.hypot(pr.x - rt.player.x, pr.y - rt.player.y) < 0.45) {
+        damagePlayer(pr.dmg, pr.ownerName, pr.x - pr.vx * 0.25, pr.y - pr.vy * 0.25);
+        rt.projectiles.splice(i, 1);
+        continue;
+      }
+      if (session.selectedMode === 'escort' && !rt.payload.down && Math.hypot(pr.x - rt.payload.x, pr.y - rt.payload.y) < 0.48) {
+        damageHuman(pr.dmg);
+        rt.projectiles.splice(i, 1);
+        continue;
+      }
+      if (session.selectedMode === 'protect' && Math.hypot(pr.x - rt.relic.x, pr.y - rt.relic.y) < 0.7) {
+        damageRelic(pr.dmg, pr.ownerName);
+        rt.projectiles.splice(i, 1);
+        continue;
+      }
+    }
+  }
+
+  if (session.selectedMode === 'survival' || session.selectedMode === 'protect') {
+    if (session.selectedMode === 'protect') {
+      rt.blastTimer -= dt;
+      if (rt.blastTimer <= 0) {
+        rt.blastTimer = 22;
+        rt.blastState = 1 - rt.blastState;
+        playSfx('wall');
+        showBanner('GILDED BLAST GATES SHIFTING!');
+        [17, 18].forEach((i) => {
+          world.wallMap[11][i] = rt.blastState ? 7 : 0;
+          world.wallMap[24][i] = rt.blastState ? 7 : 0;
+          world.wallMap[i][11] = rt.blastState ? 0 : 7;
+          world.wallMap[i][24] = rt.blastState ? 0 : 7;
+        });
+      }
+    }
+    if (rt.spawnQueue.length) {
+      rt.spawnTimer -= dt;
+      if (rt.spawnTimer <= 0 && rt.enemies.length < Math.min(23, 7 + rt.wave)) {
+        const nextType = rt.spawnQueue.shift();
+        if (nextType) spawnAngel(nextType);
+        rt.spawnTimer = Math.max(0.25, 0.9 - rt.wave * 0.04);
+      }
+    } else if (rt.enemies.length === 0) {
+      if (rt.waveTimer === 0) {
+        const bn = 20 + rt.wave * 10;
+        rt.player.coins += bn;
+        if (session.selectedMode === 'protect') {
+          startRewardSpin(rt.wave);
+          showToast(`WAVE ${rt.wave} CLEARED · +${bn} COINS`);
+        } else {
+          showBanner(`WAVE ${rt.wave} CLEARED!`);
+          showToast(`+${bn} COINS · NEXT WAVE IN 5s`);
+          playSfx('orb');
+        }
+      }
+      rt.waveTimer += dt;
+      if (rt.waveTimer > 5 && !rt.rewardSpin) {
+        rt.waveTimer = 0;
+        startWave(rt.wave + 1);
+      }
+    }
+  } else if (session.selectedMode === 'escort') {
+    const near = Math.hypot(rt.player.x - rt.payload.x, rt.player.y - rt.payload.y) < 3.4;
+    if (rt.payload.cp < CPS.length && rt.payload.x >= CPS[rt.payload.cp].x) {
+      rt.payload.cp++;
+      rt.payload.ward = 60;
+      rt.payload.hp = Math.min(rt.payload.maxHp, rt.payload.hp + 25);
+      rt.player.hp = Math.min(rt.player.maxHp, rt.player.hp + 30);
+      rt.player.armor = Math.min(rt.player.maxArmor, rt.player.armor + 25);
+      rt.player.coins += 40;
+      showBanner(`CHECKPOINT ${rt.payload.cp}/${CPS.length} REACHED`);
+      showToast('+30 HP  +25 ARMOR  +40 COINS');
+      playSfx('buy');
+      if (session.gm) setTrack(autoTrack());
+    }
+    if (rt.payload.state === 'moving' && near && !rt.payload.down) {
+      rt.payload.x += 1.25 * dt;
+      if (rt.payload.bossDead && rt.payload.x >= rt.payload.targetX) {
+        endGame(true, 'PILGRIM EXTRACTED', 'You escorted the pilgrim safely through the Ascension Gate.');
+        return;
+      }
+      rt.escortTimer -= dt;
+      if (rt.escortTimer <= 0 && rt.enemies.length < 7) {
+        rt.escortTimer = 2.4;
+        spawnEscortPack(1);
+      }
+      if (rt.payload.x >= 20 && !rt.payload.lockDone && rt.pylons.length === 0) {
+        rt.payload.state = 'lockdown';
+        for (let y = 12; y <= 15; y++) world.wallMap[y][28] = 7;
+        rt.pylons.push({ x: 23, y: 7, z: 0.85, hp: 150 }, { x: 23, y: 20, z: 0.85, hp: 150 });
+        playSfx('wall');
+        showBanner('LOCKDOWN! SHATTER 2 CORRUPTED SEAL PYLONS!');
+        spawnEscortPack(4);
+      }
+      if (rt.payload.x >= 34 && !rt.payload.bossSpawned) {
+        rt.payload.bossSpawned = true;
+        rt.payload.state = 'boss';
+        spawnAngel('boss', { x: 39, y: 14 });
+      }
+    } else if (rt.payload.state === 'lockdown' && rt.pylons.length === 0) {
+      rt.payload.state = 'moving';
+      rt.payload.lockDone = true;
+      for (let y = 12; y <= 15; y++) world.wallMap[y][28] = 0;
+      playSfx('wall');
+      showBanner('GATE OPEN! ADVANCE TO ARCHANGEL MALAKIEL!');
+    }
+  }
+
+  updateHud();
+  if (!rt.gameRunning) return;
+
+  updateLevelOverlay(dt);
+
+  // Gore particles, corpses & boss abilities
+  const P = fx.parts;
+  for (let i = P.length - 1; i >= 0; i--) {
+    const p = P[i];
+    p.life -= dt;
+    if (p.life <= 0) {
+      P.splice(i, 1);
+      continue;
+    }
+    if (p.rest) continue;
+    p.vz -= 9.5 * dt;
+    const pnx = p.x + p.vx * dt;
+    const pny = p.y + p.vy * dt;
+    if ((world.wallMap[Math.floor(pny)]?.[Math.floor(pnx)] ?? 0) > 0) {
+      p.vx *= -0.2;
+      p.vy *= -0.2;
+    } else {
+      p.x = pnx;
+      p.y = pny;
+    }
+    p.z += p.vz * dt;
+    if (p.z <= 0) {
+      p.z = 0;
+      if (p.k === 'c' && (p.bn || 0) < 2 && p.vz < -1) {
+        p.vz *= -0.35;
+        p.vx *= 0.5;
+        p.vy *= 0.5;
+        p.bn = (p.bn || 0) + 1;
+      } else {
+        p.rest = 1;
+        p.vx = p.vy = p.vz = 0;
+        if (p.k === 'd') p.life = Math.min(p.life, 9);
+      }
+    }
+  }
+  if (P.length > 280) P.splice(0, P.length - 280);
+  for (const c of fx.corpses) c.t += dt;
+  while (fx.corpses.length > 45) fx.corpses.shift();
+  fx.grin -= dt;
+  fx.flash = Math.max(0, (fx.flash || 0) - dt);
+
+  for (const e of rt.enemies) {
+    if (!e.abil) continue;
+    const dx = rt.player.x - e.x;
+    const dy = rt.player.y - e.y;
+    const d = Math.hypot(dx, dy) || 1;
+    if (!e.enr && e.hp < e.maxHp * 0.5) {
+      e.enr = 1;
+      e.spd *= 1.3;
+      showBanner(`${e.name} ENRAGED!`);
+      playSfx('boss');
+    }
+    if (e.dash && e.dash > 0) {
+      e.dash -= dt;
+      const dnx = e.x + (dx / d) * 7 * dt;
+      const dny = e.y + (dy / d) * 7 * dt;
+      if (isWalkable(dnx, e.y, 0.3)) e.x = dnx;
+      if (isWalkable(e.x, dny, 0.3)) e.y = dny;
+      if (d < 1.3 && !e.dh) {
+        e.dh = 1;
+        damagePlayer(e.dmg * 1.3, enemyDisplayName(e));
+      }
+      continue;
+    }
+    e.at = (e.at == null ? 4 : e.at) - dt * (e.enr ? 1.6 : 1);
+    if (e.at > 0 || d > 16) continue;
+    if (e.abil === 'nova') {
+      e.at = 6;
+      showToast(`${(e.name || 'BOSS').split(',')[0]} UNLEASHES A NOVA!`);
+      const ownerName = enemyDisplayName(e);
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * TAU;
+        rt.projectiles.push({
+          x: e.x,
+          y: e.y,
+          z: e.z + 0.45,
+          vx: Math.cos(a) * 3.6,
+          vy: Math.sin(a) * 3.6,
+          vz: 0,
+          fromPlayer: false,
+          dmg: e.dmg * 0.55,
+          ownerName,
+          col: '#ff1e42',
+        });
+      }
+    } else if (e.abil === 'summon') {
+      e.at = 9;
+      showToast('THE HOLLOW SUMMONS CHERUBS!');
+      for (let k = 0; k < 3; k++) {
+        const a = Math.random() * TAU;
+        const sx = e.x + Math.cos(a) * 1.6;
+        const sy = e.y + Math.sin(a) * 1.6;
+        if (isWalkable(sx, sy, 0.3)) spawnAngel('cherub', { x: sx, y: sy });
+      }
+    } else {
+      e.at = 7;
+      e.dash = 0.55;
+      e.dh = 0;
+      showToast(`${(e.name || 'BOSS').split(',')[0]} CHARGES!`);
+    }
+  }
+
+  // Screen shake decay & pickup sparkle bursts
+  fx.shake = Math.max(0, fx.shake - dt * 1.6);
+  const cur = new Set(rt.pickups);
+  if (fx.pp) {
+    for (const p of fx.pp) {
+      if (!cur.has(p)) spawnPickupBurst(p.x, p.y, 0.3, p.type === 'coin' ? '#f5c542' : '#ff5a7a');
+    }
+  }
+  fx.pp = rt.pickups.slice();
+  for (const it of lv.items) {
+    if (it.got && !it._s) {
+      it._s = 1;
+      spawnPickupBurst(it.x, it.y, 0.3, '#ffd36a');
+    } else if (!it.got) {
+      it._s = 0;
+    }
+  }
+}
+
+export function gameLoop(now: number): void {
+  if (!rt.gameRunning && !rt.deathSeq.active) return;
+  const dt = Math.min(0.05, (now - rt.lastTime) / 1000);
+  rt.lastTime = now;
+  if (rt.deathSeq.active) {
+    updateDeathSequence(dt);
+    if (rt.deathSeq.active) renderGame();
+  } else if (!rt.gamePaused) {
+    if (rt.hitStop > 0) {
+      rt.hitStop = Math.max(0, rt.hitStop - dt);
+      if (rt.gameRunning) renderGame();
+    } else {
+      rt.runElapsed += dt;
+      updateGame(dt);
+      if (rt.gameRunning || rt.deathSeq.active) renderGame();
+    }
+  }
+  rt.frameTicket = requestAnimationFrame(gameLoop);
+}
+
+export function startGame(): void {
+  if (rt.frameTicket) cancelAnimationFrame(rt.frameTicket);
+  initAudio();
+  playSfx('ui');
+  document.querySelectorAll('.modal-bg').forEach((m) => m.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+  byId('gameScreen')?.classList.add('active');
+  session.activeScreen = 'gameScreen';
+  resizeGameCanvas();
+  generateMaps(session.selectedMode);
+
+  rt.player = {
+    x: session.selectedMode === 'escort' ? 2.5 : 18,
+    y: session.selectedMode === 'escort' ? 14 : 15,
+    vx: 0,
+    vy: 0,
+    z: 0,
+    vz: 0,
+    fz: 0,
+    angle: 0,
+    pitch: 0,
+    hp: 100,
+    maxHp: 100,
+    armor: session.selectedClass === 'oni' ? 80 : 50,
+    maxArmor: 100,
+    coins: 60,
+    kills: 0,
+    bob: 0,
+    bobT: 0,
+    abilCd: 0,
+    deadeyeTime: 0,
+    rampageTime: 0,
+    dashTime: 0,
+    shadowBoost: 0,
+    fovK: 0,
+  };
+  if (session.selectedMode === 'survival' && world.stations[0]) {
+    const st = world.stations[0];
+    rt.player.angle = Math.atan2(st.y - rt.player.y, st.x - rt.player.x);
+  }
+  if (session.selectedMode === 'protect') rt.player.angle = Math.PI * 0.5;
+
+  rt.skills = {};
+  rt.skillPoints = 0;
+  rt.rewardSpin = null;
+  rt.lastRewardWave = 0;
+  const rm = byId('rewardMachine');
+  if (rm) rm.hidden = true;
+  rt.flowT = 0;
+  rt.flowP = null;
+  rt.flowR = null;
+  rt.flowHuman = null;
+  rt.keys = {};
+  rt.fireHeld = false;
+  rt.shootCd = 0;
+  rt.muzzleFlash = 0;
+  rt.hitMarker = 0;
+  rt.dmgFlash = 0;
+
+  if (settings.touchMode) {
+    try {
+      const el = document.documentElement;
+      const req = el.requestFullscreen ? el.requestFullscreen() : Promise.reject();
+      req
+        .then(() => {
+          const orient = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+          orient?.lock?.('landscape')?.catch?.(() => {});
+        })
+        .catch(() => {});
+    } catch {
+      // Ignore fullscreen restrictions
+    }
+  }
+
+  rt.ownedWeps = [true, false, false, false, false];
+  rt.wepMag = [6, 2, 32, 24, 4];
+  rt.wepRes = [Infinity, 16, 128, 72, 12];
+  rt.curWep = 0;
+  rt.reloadTimer = 0;
+  rt.enemies = [];
+  rt.projectiles = [];
+  rt.pickups = [];
+  rt.pylons = [];
+  rt.spawnQueue = [];
+  rt.spawnTimer = 0;
+  rt.escortTimer = 2;
+  rt.wave = 1;
+  rt.waveTimer = 0;
+  rt.bossEntity = null;
+  rt.relic = { x: 18, y: 18, hp: 650, maxHp: 650 };
+  rt.blastTimer = 22;
+  rt.blastState = 0;
+  rt.payload = createInitialPayload();
+  rt.runElapsed = 0;
+  rt.lastKiller = '';
+  rt.hitStop = 0;
+  rt.recoilPitch = 0;
+  rt.swayX = 0;
+  rt.swayY = 0;
+  rt.shells = [];
+  rt.prevCoinsHud = -1;
+  rt.hitDirTimer = 0;
+
+  Object.assign(lv, { t: 0, pain: 0, grin: 0, lastHp: 100, map: false });
+  fx.parts.length = 0;
+  fx.corpses.length = 0;
+  fx.mini = 0;
+  fx.grin = 0;
+  fx.ks = 0;
+  fx.cl = null;
+  fx.shake = 0;
+  fx.pp = null;
+
+  byId('gameScreen')?.classList.remove('slot-open');
+  resetDeathVisuals();
+  const bossBar = byId('bossBar');
+  if (bossBar) bossBar.style.display = 'none';
+  byId('touchLayer')?.classList.toggle('active', settings.touchMode);
+
+  rt.gameRunning = true;
+  rt.gamePaused = false;
+  menuMusicStop();
+  startMusic();
+
+  if (session.selectedMode === 'escort') {
+    showBanner('ESCORT THE PILGRIM');
+    spawnEscortPack(4);
+  } else {
+    startWave(1);
+  }
+  switchWeapon(0);
+  updateWepPills();
+  rt.lastTime = performance.now();
+  rt.frameTicket = requestAnimationFrame(gameLoop);
+}

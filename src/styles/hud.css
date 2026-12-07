@@ -1,0 +1,604 @@
+/* ==================== UNIFIED GATEFOLD HUD, PAUSE & DEATH SEQUENCE ==================== */
+:root {
+  --gate-bg: #161516;
+  --gate-panel: #1c1a1b;
+  --gate-bone: #f1e7d2;
+  --gate-muted: #b3ada4;
+  --gate-red: #f06648;
+  --gate-gold: #eab973;
+  --gate-rule: #423b38;
+  --gate-mono: ui-monospace, Menlo, Consolas, 'Courier New', monospace;
+}
+
+/* Gameplay HUD aligned with the gatefold title screen */
+#gameScreen .hud-layer,
+#gameScreen #abilityKey,
+#gameScreen #mapKey,
+#gameScreen #supplyGuide,
+#gameScreen #humanVitals {
+  transition: opacity 0.42s ease;
+}
+#gameScreen .hud-layer.dying,
+#gameScreen #abilityKey.dying,
+#gameScreen #mapKey.dying,
+#gameScreen #supplyGuide.dying,
+#gameScreen #humanVitals.dying {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+#gameScreen .radar-box {
+  border: 1px solid #594b45 !important;
+  background: #141214 !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55) !important;
+}
+#gameScreen .obj-box {
+  background: rgba(22, 21, 22, 0.9) !important;
+  border: 1px solid #4c423f !important;
+  border-top: 2px solid var(--gate-red) !important;
+  padding: 6px 14px !important;
+}
+#gameScreen .obj-title {
+  font: 800 18px/1.1 var(--display) !important;
+  letter-spacing: 0.06em !important;
+  color: var(--gate-bone) !important;
+}
+#gameScreen .obj-sub {
+  font: 11px/1.3 var(--gate-mono) !important;
+  color: var(--gate-muted) !important;
+  margin-top: 3px !important;
+}
+#gameScreen .hud-tr {
+  font-family: var(--gate-mono);
+}
+#gameScreen .coins-val {
+  color: var(--gate-gold) !important;
+  font: 700 14px/1.1 var(--gate-mono) !important;
+  text-shadow: 1px 2px 0 #0b090a !important;
+}
+#gameScreen .kills-val {
+  color: var(--gate-muted) !important;
+  font: 700 11px/1.2 var(--gate-mono) !important;
+  letter-spacing: 0.06em;
+  text-shadow: 1px 1px 0 #0b090a !important;
+}
+.hud-pause-btn {
+  font: 800 14px/1 var(--display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gate-bone);
+  background: rgba(22, 21, 22, 0.9);
+  border: 1px solid #594b45;
+  padding: 6px 11px;
+  cursor: pointer;
+}
+.hud-pause-btn:hover {
+  border-color: var(--gate-red);
+  background: #2b1e1b;
+  color: #fff;
+}
+#gameScreen #bossBar {
+  background: rgba(22, 21, 22, 0.88);
+  border: 1px solid #594b45;
+  padding: 7px 12px 9px;
+}
+#bossBarLabel {
+  font: 800 16px/1.1 var(--display);
+  letter-spacing: 0.08em;
+  color: var(--gate-bone);
+  text-transform: uppercase;
+}
+#gameScreen #bannerMsg {
+  font: 800 clamp(24px, 4.4vw, 44px)/1 var(--display) !important;
+  letter-spacing: 0.06em;
+  color: var(--gate-bone) !important;
+  text-shadow: 3px 3px 0 #140b0c, 0 0 24px rgba(240, 102, 72, 0.35) !important;
+}
+#gameScreen #toastMsg {
+  font: 700 clamp(11px, 1.5vw, 13px)/1.3 var(--gate-mono) !important;
+  letter-spacing: 0.08em;
+  color: var(--gate-gold) !important;
+  text-shadow: 2px 2px 0 #0e0b0c !important;
+}
+#gameScreen #interactPrompt {
+  background: rgba(22, 21, 22, 0.94) !important;
+  border: 1px solid var(--gate-red) !important;
+  box-shadow: inset 3px 0 0 var(--gate-red) !important;
+  color: var(--gate-bone) !important;
+  font: 700 12px/1.3 var(--gate-mono) !important;
+  letter-spacing: 0.06em;
+  padding: 7px 14px !important;
+}
+#gameScreen #lockHint {
+  font: 11px/1.3 var(--gate-mono) !important;
+  letter-spacing: 0.04em;
+  color: #c8bfb2 !important;
+}
+#gameScreen #mapKey,
+#gameScreen #supplyGuide,
+#gameScreen #abilityKey,
+#gameScreen #humanVitals {
+  background: rgba(22, 21, 22, 0.88) !important;
+  border: 1px solid #4c423f !important;
+  color: var(--gate-bone) !important;
+  font-family: var(--gate-mono) !important;
+}
+#gameScreen #abilityKey {
+  border-left: 2px solid var(--gate-red) !important;
+}
+#gameScreen .doom-bar {
+  background: rgba(22, 21, 22, 0.94) !important;
+  border-top: 2px solid var(--gate-red) !important;
+  box-shadow: none !important;
+}
+#gameScreen .portrait-frame {
+  border: 2px solid #695246 !important;
+  background: #141417 !important;
+  box-shadow: none !important;
+}
+#gameScreen .vbar {
+  background: #100e10 !important;
+  border: 1px solid #4c423f !important;
+  box-shadow: none !important;
+}
+#gameScreen #hpFill {
+  background: var(--gate-red) !important;
+  box-shadow: none !important;
+}
+#gameScreen #hpChip {
+  background: var(--gate-bone) !important;
+  opacity: 0.75 !important;
+}
+#gameScreen #arFill {
+  background: #67bfd4 !important;
+}
+#gameScreen .wep-pill {
+  background: #1c1a1b !important;
+  border: 1px solid #423b38 !important;
+  color: var(--gate-muted) !important;
+  font: 800 12px/1 var(--display) !important;
+  letter-spacing: 0.06em !important;
+  padding: 5px 8px !important;
+}
+#gameScreen .wep-pill.owned {
+  color: var(--gate-bone) !important;
+}
+#gameScreen .wep-pill.active {
+  background: #352520 !important;
+  border-color: var(--gate-red) !important;
+  color: var(--gate-bone) !important;
+}
+#gameScreen .stat-lbl {
+  font: 700 10px/1.1 var(--gate-mono) !important;
+  letter-spacing: 0.06em;
+  color: var(--gate-muted) !important;
+}
+#gameScreen .stat-val {
+  font: 800 18px/1.05 var(--display) !important;
+  color: var(--gate-bone) !important;
+  text-shadow: none !important;
+}
+
+
+/* ==================== POLISHED COINS, TOP-MIDDLE SLOT MACHINE, COMPASS & COMBAT FEEDBACK ==================== */
+/* Prominent Coin Plate (top-right) */
+.coin-plate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 13px 6px 12px;
+  background: rgba(20, 18, 19, 0.94);
+  border: 1px solid #6b5434;
+  box-shadow: inset 3px 0 0 #eab973, 0 4px 16px rgba(0, 0, 0, 0.55);
+  transition: border-color 0.16s, background-color 0.16s, transform 0.14s;
+}
+.coin-plate.bump {
+  border-color: #f7d680;
+  background: #2b2318;
+  transform: scale(1.05);
+}
+.coin-plate.spend {
+  border-color: #f06648;
+  background: #281b1a;
+}
+.coin-glyph {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff2b8, #eab973 55%, #996d28);
+  border: 2px solid #6b4816;
+  box-shadow: inset 0 0 0 2px rgba(255, 245, 200, 0.35);
+}
+.coin-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  line-height: 1;
+}
+.coin-copy small {
+  font: 700 9px/1 var(--gate-mono);
+  letter-spacing: 0.14em;
+  color: #bda47d;
+}
+.coin-copy strong {
+  font: 800 28px/0.95 var(--display);
+  letter-spacing: 0.03em;
+  color: #f7d279;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+.coin-delta {
+  position: absolute;
+  right: 8px;
+  top: 100%;
+  margin-top: 4px;
+  font: 800 13px/1 var(--gate-mono);
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity 0.22s, transform 0.22s;
+  text-shadow: 1px 2px 0 #0a0809;
+}
+.coin-delta.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.coin-delta.pos { color: #8be8a7; }
+.coin-delta.neg { color: #f06648; }
+.hud-tr-sub {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+  pointer-events: auto;
+}
+
+/* Class Ability Cooldown Plate */
+#gameScreen #abilityKey {
+  position: absolute;
+  right: 10px;
+  left: auto;
+  top: calc(96px + env(safe-area-inset-top));
+  min-width: 146px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px !important;
+  overflow: hidden;
+  background: rgba(20, 18, 19, 0.92) !important;
+  border: 1px solid #4c423f !important;
+  border-left: 3px solid var(--ac, #f06648) !important;
+  color: var(--gate-bone) !important;
+  font: 700 11px/1 var(--gate-mono) !important;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+#gameScreen #abilityKey.ready {
+  border-color: var(--ac, #f06648) !important;
+}
+#gameScreen #abilityKey #abilFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: color-mix(in srgb, var(--ac, #f06648) 18%, transparent);
+  pointer-events: none;
+  transition: width 0.12s linear;
+}
+#gameScreen #abilityKey span,
+#gameScreen #abilityKey kbd {
+  position: relative;
+  z-index: 1;
+}
+#gameScreen #abilityKey kbd {
+  background: #121012;
+  border: 1px solid #594b45;
+  padding: 2px 5px;
+  font: 700 10px/1 var(--gate-mono);
+  color: var(--ac, #f06648);
+}
+#gameScreen #slotKey {
+  position: absolute;
+  right: 10px;
+  top: calc(130px + env(safe-area-inset-top));
+  z-index: 38;
+  min-width: 146px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 9px;
+  background: rgba(20, 18, 19, 0.92);
+  border: 1px solid #4c423f;
+  border-left: 3px solid #6b5434;
+  color: #a89f96;
+  font: 700 11px/1 var(--gate-mono);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: border-color 0.14s, color 0.14s, background-color 0.14s;
+}
+#gameScreen #slotKey.ready {
+  border-color: #8a6c3e;
+  border-left-color: #eab973;
+  color: #f7d279;
+}
+#gameScreen #slotKey.ready:hover {
+  background: #282118;
+  border-color: #eab973;
+}
+#gameScreen #slotKey:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#gameScreen #slotKey kbd {
+  background: #121012;
+  border: 1px solid #594b45;
+  padding: 2px 5px;
+  font: 700 10px/1 var(--gate-mono);
+  color: #eab973;
+}
+#gameScreen #slotKey.dying { opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+
+/* Directional Weapon Compass & Map Pill */
+#gameScreen #mapKey {
+  top: calc(116px + env(safe-area-inset-top));
+  left: 10px;
+  padding: 5px 9px !important;
+  font: 700 11px/1.2 var(--gate-mono) !important;
+  letter-spacing: 0.06em;
+}
+#gameScreen #supplyGuide {
+  top: calc(146px + env(safe-area-inset-top));
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px !important;
+  font: 700 11px/1 var(--gate-mono) !important;
+  border-left: 2px solid #594b45 !important;
+  max-width: none !important;
+}
+#gameScreen #supplyGuide.can-buy {
+  border-left-color: #eab973 !important;
+}
+#supplyGuide .sg-arr {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  background: #242021;
+  color: #f06648;
+  font-size: 12px;
+}
+#supplyGuide.can-buy .sg-arr {
+  color: #eab973;
+}
+#supplyGuide b {
+  color: var(--gate-bone);
+  letter-spacing: 0.05em;
+}
+#supplyGuide em {
+  font-style: normal;
+  color: var(--gate-muted);
+}
+#supplyGuide small {
+  color: #eab973;
+}
+
+/* Escort Pilgrim Dual-Bar Vitals */
+#gameScreen #humanVitals {
+  top: calc(74px + env(safe-area-inset-top)) !important;
+  min-width: 224px;
+  padding: 6px 10px !important;
+  border: 1px solid #4c423f !important;
+  border-left: 3px solid #67bfd4 !important;
+}
+#gameScreen #humanVitals.down {
+  border-color: #f06648 !important;
+  background: rgba(58, 16, 16, 0.94) !important;
+  text-align: center;
+}
+#gameScreen #humanVitals.down b { display: block; color: #ff8e75; font: 800 15px/1 var(--display); letter-spacing: 0.08em; }
+#gameScreen #humanVitals.down span { display: block; margin-top: 3px; font: 700 10px/1 var(--gate-mono); color: var(--gate-bone); }
+.hv-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font: 700 10px/1 var(--gate-mono); margin-bottom: 5px; }
+.hv-row b { color: var(--gate-bone); letter-spacing: 0.08em; }
+.hv-row span { color: #b7d7de; }
+.hv-bars { display: grid; grid-template-columns: 1fr 0.65fr; gap: 4px; height: 5px; }
+.hv-bars i { display: block; height: 100%; transition: width 0.14s; }
+.hv-hp { background: #83d9a3; }
+.hv-wd { background: #67bfd4; }
+
+/* Class Ability & Directional Hit Overlays */
+#abilFlash {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  pointer-events: none;
+  opacity: 0;
+  box-shadow: inset 0 0 70px var(--ac, #f06648);
+}
+#abilFlash.pop {
+  animation: abilPulse 0.45s ease-out;
+}
+@keyframes abilPulse {
+  0% { opacity: 0.72; }
+  100% { opacity: 0; }
+}
+#hitDirLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+}
+#hitDirL, #hitDirR, #hitDirB {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+#hitDirL { inset: 0 auto 0 0; width: 42px; background: linear-gradient(90deg, rgba(240, 56, 48, 0.72), transparent); }
+#hitDirR { inset: 0 0 0 auto; width: 42px; background: linear-gradient(270deg, rgba(240, 56, 48, 0.72), transparent); }
+#hitDirB { inset: auto 0 0 0; height: 42px; background: linear-gradient(0deg, rgba(240, 56, 48, 0.65), transparent); }
+
+
+/* ==================== OG DOOM 1993 PIXEL-ART HUD, WEATHERED SLOT MACHINE & RAW PAUSE MENU ==================== */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap;
+}
+#gameScreen .sr-legacy,
+#gameScreen .doom-bar,
+#gameScreen .coin-plate,
+#gameScreen .kills-val {
+  display: none !important;
+}
+/* Bottom 320x44 pixel-art riveted steel OG DOOM Status Bar */
+.stbar-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16.5%;
+  min-height: 54px;
+  max-height: 122px;
+  z-index: 34;
+  background: #141112;
+  border-top: 2px solid #0b090a;
+  pointer-events: auto;
+  transition: opacity 0.35s ease;
+}
+.stbar-wrap.dying { opacity: 0; pointer-events: none; }
+#doomHudCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.stbar-hits {
+  position: absolute;
+  inset: 0;
+}
+.st-hit {
+  position: absolute;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.st-hit:hover {
+  background: rgba(247, 210, 121, 0.12);
+}
+.st-hit:disabled { cursor: default; }
+#gameScreen #slotKey.st-hit {
+  position: absolute !important;
+  right: auto !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  opacity: 1 !important;
+  display: block !important;
+}
+#gameScreen #slotKey.st-hit.ready:hover {
+  background: rgba(247, 210, 121, 0.14) !important;
+}
+
+/* Strip floating SaaS boxes from top HUD -> raw shadowed retro Doom text */
+#gameScreen .hud-top {
+  padding: 8px 10px 0 !important;
+  align-items: flex-start !important;
+}
+#gameScreen .radar-box {
+  border: 2px solid #4d433e !important;
+  outline: 1px solid #0b090a !important;
+  box-shadow: none !important;
+  background: #121011 !important;
+}
+#gameScreen #radarCanvas {
+  width: 88px !important;
+  height: 88px !important;
+}
+#gameScreen .obj-box {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 2px 8px !important;
+  text-shadow: 2px 2px 0 #090708, -1px -1px 0 #090708;
+}
+#gameScreen .obj-title {
+  color: #f1e7d2 !important;
+  letter-spacing: 0.1em !important;
+  font-size: 20px !important;
+}
+#gameScreen .obj-sub {
+  color: #d6c8b4 !important;
+  font: 700 11px/1.2 var(--gate-mono) !important;
+  letter-spacing: 0.04em;
+}
+#gameScreen .hud-tr-sub {
+  margin-top: 0 !important;
+}
+#gameScreen .hud-pause-btn {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: rgba(241, 231, 210, 0.72) !important;
+  font: 700 11px/1 var(--gate-mono) !important;
+  letter-spacing: 0.1em;
+  padding: 4px 6px !important;
+  text-shadow: 2px 2px 0 #090708;
+}
+#gameScreen .hud-pause-btn:hover {
+  color: #f7d279 !important;
+}
+#gameScreen #mapKey {
+  top: calc(102px + env(safe-area-inset-top)) !important;
+  left: 10px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  color: #c8bdb0 !important;
+  font: 700 10px/1 var(--gate-mono) !important;
+  text-shadow: 2px 2px 0 #090708;
+}
+#gameScreen #mapKey:hover { color: #f7d279 !important; }
+#gameScreen #supplyGuide {
+  top: calc(118px + env(safe-area-inset-top)) !important;
+  left: 10px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  gap: 5px !important;
+  text-shadow: 2px 2px 0 #090708;
+}
+#supplyGuide .sg-arr {
+  background: transparent !important;
+  width: auto !important;
+  height: auto !important;
+  font-size: 13px !important;
+}
+#gameScreen #humanVitals {
+  top: calc(58px + env(safe-area-inset-top)) !important;
+  background: rgba(16, 13, 14, 0.78) !important;
+  border: 2px solid #4c423e !important;
+  border-left: 2px solid #4c423e !important;
+}
+#interactPrompt {
+  bottom: calc(18.5% + 6px) !important;
+  background: #141112 !important;
+  border: 2px solid #9c783c !important;
+  color: #f7d279 !important;
+  font: 700 12px/1.2 var(--gate-mono) !important;
+  letter-spacing: 0.08em;
+  box-shadow: 3px 3px 0 #090708 !important;
+}
+#lockHint {
+  bottom: calc(17.5% + 4px) !important;
+  text-shadow: 2px 2px 0 #090708;
+  opacity: 0.75;
+}
+

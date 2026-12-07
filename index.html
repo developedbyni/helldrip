@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>HELLDRIP</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+</head>
+<body>
+
+<div id="rotateHint">
+  <div class="ph"></div>
+  ROTATE YOUR DEVICE<br>
+  <span style="font-size:10px;opacity:.7">HELLDRIP IS PLAYED IN LANDSCAPE</span>
+</div>
+
+<!-- ==================== MAIN MENU ==================== -->
+<main id="menuScreen" class="screen active">
+  <header class="sleeve-bar">
+    <div class="imprint">
+      <canvas data-glyph="wing" width="30" height="19" aria-hidden="true"></canvas>
+      <span>Fallen Angels</span>
+    </div>
+    <nav class="utilities" aria-label="Game utilities">
+      <button id="musicSwitch" type="button" aria-label="Play music">
+        <canvas data-glyph="sound" width="16" height="16" aria-hidden="true"></canvas>
+        <span>Music</span>
+      </button>
+      <button id="openSettingsBtn" type="button" aria-label="Settings">
+        <canvas data-glyph="settings" width="16" height="16" aria-hidden="true"></canvas>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </header>
+
+  <div class="sleeve-spread">
+    <div class="sleeve-title">
+      <h1 aria-label="HELLDRIP"><canvas id="titleWord" width="210" height="52" aria-hidden="true"></canvas></h1>
+      <p>When heaven fell into hell.</p>
+    </div>
+
+    <section class="loadout-panel" aria-label="Mission setup">
+      <div class="loadout-nav" aria-label="Mission options">
+        <button type="button" data-tab="mode" aria-pressed="true" aria-controls="pane-mode">Mission</button>
+        <button type="button" data-tab="class" aria-pressed="false" aria-controls="pane-class">Class</button>
+        <button type="button" data-tab="diff" aria-pressed="false" aria-controls="pane-diff">Difficulty</button>
+      </div>
+      <div class="loadout-options">
+        <div id="pane-mode">
+          <button type="button" class="mission-choice" aria-pressed="true" data-mode="survival">
+            <canvas data-glyph="skull" width="25" height="25" aria-hidden="true"></canvas>
+            <span><strong>Survival</strong><small>Hold the courtyard through endless waves.</small></span>
+            <i aria-hidden="true"></i>
+          </button>
+          <button type="button" class="mission-choice" aria-pressed="false" data-mode="protect">
+            <canvas data-glyph="shield" width="25" height="25" aria-hidden="true"></canvas>
+            <span><strong>Defense</strong><small>Guard the convoy. Roll the supply slot between waves.</small></span>
+            <i aria-hidden="true"></i>
+          </button>
+          <button type="button" class="mission-choice" aria-pressed="false" data-mode="escort">
+            <canvas data-glyph="escort" width="25" height="25" aria-hidden="true"></canvas>
+            <span><strong>Escort</strong><small>Guide the pilgrim through the seal gates.</small></span>
+            <i aria-hidden="true"></i>
+          </button>
+        </div>
+        <div id="pane-class" hidden><div id="classGrid"></div></div>
+        <div id="pane-diff" hidden>
+          <div class="difficulty-options">
+            <button type="button" data-diff="easy">Easy</button>
+            <button type="button" data-diff="normal">Normal</button>
+            <button type="button" data-diff="hard">Hard</button>
+            <button type="button" data-diff="nightmare">Nightmare</button>
+          </div>
+          <p id="diffStatsText"></p>
+        </div>
+      </div>
+      <button type="button" id="deployBtn" class="enter-mission">
+        <span class="launch-chevrons" aria-hidden="true"></span>
+        <span id="deployText">Play survival</span>
+        <kbd>Enter</kbd>
+      </button>
+      <div class="active-kit" id="navSummary"></div>
+    </section>
+
+    <section class="roster-sleeve" aria-label="Selected character">
+      <div class="roster-image">
+        <canvas id="titleScene" aria-hidden="true"></canvas>
+        <div id="rosterStage">
+          <canvas id="menuDemonCanvas" width="160" height="240" aria-label="Selected class in full outfit"></canvas>
+        </div>
+        <button type="button" id="menuPoseBtn" class="pose-icon" aria-label="Change character pose" title="Change pose">
+          <canvas data-glyph="pose" width="16" height="16" aria-hidden="true"></canvas>
+        </button>
+      </div>
+      <div class="cast-credit">
+        <div><small>Selected class</small><strong id="stageClassBadge">DEMON</strong></div>
+        <button type="button" id="openForgeBtn" class="enter-forge">Character forge</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ==================== DEMON FORGE ==================== -->
+<div id="forgeScreen" class="screen">
+  <div class="forge-wrap">
+    <header class="forge-title">
+      <div><small>HELLDRIP</small><h2>Character forge</h2></div>
+      <button type="button" id="forgeDoneBtn" class="forge-done">Done</button>
+    </header>
+    <div id="forgeClasses" aria-label="Select class"></div>
+    <div class="forge-body">
+      <section class="forge-left" id="forgePreviewDock">
+        <div class="forge-stage">
+          <canvas id="forgeScene"></canvas>
+          <canvas id="forgeDemonCanvas" width="160" height="240"></canvas>
+        </div>
+        <div class="forge-tools">
+          <button type="button" id="forgePoseBtn" class="btn sm">Pose</button>
+          <button type="button" class="btn sm" id="zoomModel">Inspect face</button>
+          <button type="button" id="randomizeDemonBtn" class="btn sm">Randomize look</button>
+        </div>
+        <div class="mini-sync">
+          <div class="mini-sync-item"><canvas id="forgePortraitPrev" width="56" height="56"></canvas><span>HUD PORTRAIT</span></div>
+          <div class="mini-sync-item"><canvas id="forgeHandPrev" width="64" height="56"></canvas><span>GUN HAND</span></div>
+        </div>
+      </section>
+      <section class="forge-right">
+        <div id="forgeRole"></div>
+        <div class="forge-cats" id="forgeCats">
+          <button type="button" class="btn sm" data-forge-cat="regalia">Class gear</button>
+          <button type="button" class="btn sm" data-forge-cat="body">Face</button>
+          <button type="button" class="btn sm" data-forge-cat="hair">Hair &amp; horns</button>
+          <button type="button" class="btn sm" data-forge-cat="tops">Tops</button>
+          <button type="button" class="btn sm" data-forge-cat="coats">Coats</button>
+          <button type="button" class="btn sm" data-forge-cat="bottoms">Legs</button>
+          <button type="button" class="btn sm" data-forge-cat="drip">Accessories</button>
+        </div>
+        <div class="forge-opts" id="forgeOpts"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== GAMEPLAY SCREEN ==================== -->
+<div id="gameScreen" class="screen">
+  <button type="button" id="abilityKey" class="sr-legacy"><i id="abilFill"></i><span id="abilLabel">ABILITY</span><kbd>Q</kbd></button>
+  <div id="humanVitals" hidden></div>
+  <div id="rewardMachine" hidden aria-live="polite"></div>
+  <button type="button" id="mapKey">[M] MAP</button>
+  <div id="supplyGuide"></div>
+
+  <canvas id="gameCanvas"></canvas>
+  <canvas id="deathDripCanvas" width="160" height="90" aria-hidden="true"></canvas>
+  <div id="deathFlash" aria-hidden="true"></div>
+  <div id="abilFlash" aria-hidden="true"></div>
+  <div id="hitDirLayer" aria-hidden="true"><i id="hitDirL"></i><i id="hitDirR"></i><i id="hitDirB"></i></div>
+
+  <div id="bossBar">
+    <div id="bossBarLabel">ARCHANGEL MALAKIEL</div>
+    <div class="bar-bg" style="height:8px;"><div id="bossHpFill" class="bar-fill" style="width:100%;background:#f06648;"></div></div>
+  </div>
+
+  <div id="bannerMsg">WAVE 1</div>
+  <div id="toastMsg"></div>
+  <div id="interactPrompt">[E] BUY WEAPON</div>
+  <div id="lockHint">Click to lock mouse  ·  WASD move  ·  Space jump  ·  R reload  ·  E interact  ·  Esc pause</div>
+
+  <div class="hud-layer" id="hudLayer">
+    <div class="hud-top">
+      <div class="radar-box"><canvas id="radarCanvas" width="102" height="102"></canvas></div>
+      <div class="obj-box">
+        <div class="obj-title" id="objTitle">SURVIVAL · WAVE 1</div>
+        <div class="obj-sub" id="objSub">Infected Angels: 0</div>
+        <div class="bar-bg" id="objBarWrap" style="display:none;"><div id="objBarFill" class="bar-fill" style="width:100%;background:#f06648;"></div></div>
+      </div>
+      <div class="hud-tr">
+        <div class="coin-plate" id="coinPlate">
+          <span class="coin-glyph" aria-hidden="true"></span>
+          <div class="coin-copy"><small>COINS</small><strong id="coinsHud">0</strong></div>
+          <span class="coin-delta" id="coinDelta" aria-hidden="true"></span>
+        </div>
+        <div class="hud-tr-sub">
+          <span class="kills-val" id="killsHud">KILLS 0</span>
+          <button type="button" id="pauseHudBtn" class="hud-pause-btn" aria-label="Pause game">[ESC] PAUSE</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="doom-bar">
+      <div class="hud-side">
+        <div class="vitals">
+          <div class="vbar hp" id="hpBox"><i id="hpChip"></i><i id="hpFill"></i><b id="hpHud">100%</b></div>
+          <div class="vbar ar"><i id="arFill"></i><b id="armorHud">50%</b></div>
+        </div>
+      </div>
+      <div class="portrait-frame"><canvas id="hudPortraitCanvas" width="56" height="56"></canvas></div>
+      <div class="hud-side right">
+        <div class="wep-bar" id="wepBar">
+          <div class="wep-pill owned active" data-wep-slot="0">1 .666</div>
+          <div class="wep-pill locked" data-wep-slot="1">2 DB</div>
+          <div class="wep-pill locked" data-wep-slot="2">3 SMG</div>
+          <div class="wep-pill locked" data-wep-slot="3">4 RIFLE</div>
+          <div class="wep-pill locked" data-wep-slot="4">5 DEV</div>
+        </div>
+        <div class="stat-cell" style="text-align:right;min-width:68px;">
+          <span class="stat-lbl" id="wepNameHud">HELLHOUND .666</span>
+          <span class="stat-val" id="ammoHud" style="color:var(--gold);">6 / ∞</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OG DOOM 320x44 Riveted Iron Pixel-Art Status Bar -->
+  <div id="stbarWrap" class="stbar-wrap">
+    <canvas id="doomHudCanvas" width="320" height="44"></canvas>
+    <div class="stbar-hits" aria-label="Status bar controls">
+      <button type="button" class="st-hit" style="left:79.4%;top:8%;width:4.0%;height:38%" data-wep-slot="0" aria-label="Weapon 1 Hellhound"></button>
+      <button type="button" class="st-hit" style="left:83.5%;top:8%;width:4.0%;height:38%" data-wep-slot="1" aria-label="Weapon 2 Brimstone DB"></button>
+      <button type="button" class="st-hit" style="left:87.6%;top:8%;width:4.0%;height:38%" data-wep-slot="2" aria-label="Weapon 3 Iron Fang SMG"></button>
+      <button type="button" class="st-hit" style="left:91.7%;top:8%;width:4.0%;height:38%" data-wep-slot="3" aria-label="Weapon 4 Seraph Rifle"></button>
+      <button type="button" class="st-hit" style="left:95.8%;top:8%;width:4.0%;height:38%" data-wep-slot="4" aria-label="Weapon 5 Devastator"></button>
+      <button type="button" id="stAbilHit" class="st-hit" style="left:79.4%;top:50%;width:10.3%;height:44%" aria-label="Class ability Q"></button>
+      <button type="button" id="slotKey" class="st-hit" style="left:89.9%;top:50%;width:9.9%;height:44%" aria-label="Supply slot 60c G"><span id="slotLabel" class="sr-only">SLOT · 60c</span></button>
+    </div>
+  </div>
+
+  <!-- Mobile Multi-Touch -->
+  <div id="touchLayer">
+    <div id="joyZone"><div id="joyKnob"></div></div>
+    <div id="lookZone"></div>
+    <div class="touch-btns">
+      <div class="t-btn" id="tJump">JUMP</div>
+      <div class="t-btn" id="tReload">RELOAD</div>
+      <div class="t-btn" id="tWep">SWAP</div>
+      <div class="t-btn" id="tBuy" style="border-color:#5cff8d;color:#5cff8d;display:none;">BUY</div>
+      <div class="t-btn fire" id="tFire">FIRE</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PAUSE / SETTINGS MODAL ==================== -->
+<div id="settingsModal" class="modal-bg gate-backdrop" role="dialog" aria-modal="true" aria-labelledby="pauseModalTitle">
+  <div class="gate-modal">
+    <header class="gate-head">
+      <div>
+        <small id="pauseModalKicker">HELLDRIP</small>
+        <h2 id="pauseModalTitle">PAUSED</h2>
+      </div>
+      <button type="button" id="pauseCloseBtn" class="gate-close" aria-label="Close"><span>ESC</span></button>
+    </header>
+
+    <div class="gate-tabs" id="pauseTabs" role="tablist">
+      <button type="button" id="ptab-pause" data-ptab="pause" aria-pressed="true">Pause</button>
+      <button type="button" id="ptab-settings" data-ptab="settings" aria-pressed="false">Settings</button>
+      <button type="button" id="ptab-controls" data-ptab="controls" aria-pressed="false">Controls</button>
+    </div>
+
+    <div class="gate-body">
+      <div id="ppane-pause">
+        <div class="doom-run-line" id="pauseRunStrip">
+          <span id="pStatMode">SURVIVAL</span>
+          <i>/</i>
+          <span id="pStatWave">WAVE 1</span>
+          <i>/</i>
+          <span><b id="pStatKills">0</b> KILLS</span>
+          <i>/</i>
+          <span id="pStatTime">00:00</span>
+        </div>
+        <div class="doom-menu-list">
+          <button type="button" id="resumeBtn" class="doom-menu-item primary"><span class="skull-ptr" aria-hidden="true"></span>RESUME</button>
+          <button type="button" id="restartBtn" class="doom-menu-item"><span class="skull-ptr" aria-hidden="true"></span>RESTART RUN</button>
+          <button type="button" class="doom-menu-item" data-pause-nav="settings"><span class="skull-ptr" aria-hidden="true"></span>OPTIONS</button>
+          <button type="button" class="doom-menu-item" data-pause-nav="controls"><span class="skull-ptr" aria-hidden="true"></span>CONTROLS</button>
+          <button type="button" class="doom-menu-item danger" id="quitToMenuBtn"><span class="skull-ptr" aria-hidden="true"></span>QUIT TO TITLE</button>
+        </div>
+      </div>
+
+      <div id="ppane-settings" hidden>
+        <div class="gate-set-row">
+          <span>Pixel resolution</span>
+          <div class="gate-seg">
+            <button type="button" class="gate-chip" data-res="0">320x180</button>
+            <button type="button" class="gate-chip selected" data-res="1">480x270</button>
+            <button type="button" class="gate-chip" data-res="2">640x360</button>
+          </div>
+        </div>
+        <div class="gate-set-row">
+          <span>Look sensitivity</span>
+          <input id="sensRange" type="range" min="1" max="10" value="5">
+        </div>
+        <div class="gate-set-row">
+          <span>Field of view <b id="fovVal">60</b>°</span>
+          <input id="fovRange" type="range" min="60" max="110" value="60">
+        </div>
+        <div class="gate-set-row">
+          <span>Invert Y-axis</span>
+          <button type="button" class="gate-chip" id="invertYBtn">OFF</button>
+        </div>
+        <div class="gate-set-row">
+          <span>Mobile touch HUD</span>
+          <button type="button" class="gate-chip" id="touchBtn">AUTO</button>
+        </div>
+        <div class="gate-set-row">
+          <span>SFX volume</span>
+          <input id="sfxRange" type="range" min="0" max="100" value="80">
+        </div>
+        <div class="gate-set-row">
+          <span>Soundtrack</span>
+          <button type="button" class="gate-chip" id="trackBtn">AUTO</button>
+        </div>
+        <div class="gate-set-row">
+          <span>Music volume</span>
+          <input type="range" min="0" max="100" value="45" id="musicVolume" aria-label="Music volume">
+        </div>
+        <div class="gate-foot-row" id="settingsOnlyFooter">
+          <button type="button" id="settingsDoneBtn" class="gate-btn primary">
+            <span>Done</span>
+            <kbd>ESC</kbd>
+          </button>
+        </div>
+      </div>
+
+      <div id="ppane-controls" hidden>
+        <div class="ctrl-grid">
+          <div class="ctrl-item"><kbd>WASD</kbd><span>Move</span></div>
+          <div class="ctrl-item"><kbd>SHIFT</kbd><span>Sprint</span></div>
+          <div class="ctrl-item"><kbd>SPACE</kbd><span>Jump</span></div>
+          <div class="ctrl-item"><kbd>LMB</kbd><span>Fire / Lock aim</span></div>
+          <div class="ctrl-item"><kbd>R</kbd><span>Reload</span></div>
+          <div class="ctrl-item"><kbd>E</kbd><span>Buy / Revive / Gate</span></div>
+          <div class="ctrl-item"><kbd>Q</kbd><span>Class ability</span></div>
+          <div class="ctrl-item"><kbd>G</kbd><span>Supply slot (60c)</span></div>
+          <div class="ctrl-item"><kbd>1-5</kbd><span>Switch weapon</span></div>
+          <div class="ctrl-item"><kbd>M / TAB</kbd><span>Automap</span></div>
+          <div class="ctrl-item"><kbd>ESC / P</kbd><span>Pause</span></div>
+        </div>
+        <p class="ctrl-mobile-note">Mobile: left stick moves, right drag aims, drag FIRE to aim while shooting, tap BUY near pedestals.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== DEATH / VICTORY OVERLAY ==================== -->
+<div id="endModal" class="modal-bg death-overlay" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div class="death-stage">
+    <p class="death-kicker" id="deathKicker">SIGNAL LOST</p>
+    <h2 id="endTitle">YOU FELL</h2>
+    <div class="death-rule" aria-hidden="true"></div>
+    <p id="endDesc" class="death-cause"></p>
+    <div class="death-ledger" id="deathLedger">
+      <div><small>Mode</small><strong id="dStatMode">SURVIVAL</strong></div>
+      <div><small>Progress</small><strong id="dStatWave">WAVE 1</strong></div>
+      <div><small>Kills</small><strong id="dStatKills">0</strong></div>
+      <div><small>Time</small><strong id="dStatTime">00:00</strong></div>
+    </div>
+    <div id="endStats" class="death-submeta"></div>
+    <div class="death-actions" id="deathActions">
+      <button type="button" class="gate-btn primary" id="retryBtn">
+        <span class="launch-chevrons" aria-hidden="true"></span>
+        <span id="retryBtnLabel">Try again</span>
+        <kbd>ENTER</kbd>
+      </button>
+      <button type="button" id="endMenuBtn" class="gate-btn">Main menu</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
