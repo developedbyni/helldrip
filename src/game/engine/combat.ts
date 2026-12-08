@@ -7,7 +7,7 @@ import { fx, lv, rt, session } from '../state';
 import type { DeathDrop, EnemyEntity, SkillMods } from '../types';
 import { byId, fmtRunTime, modeTitle, runProgressLabel, showBanner, showToast, updateHud, updateWepPills } from '../ui/hud';
 import { castRay, isWalkable, lookAtTile, openDoor } from '../world/level';
-import { getMaxMag } from './slotMachine';
+import { getMaxMag, resetSlotMachine } from './slotMachine';
 
 let novaGuard = false;
 
@@ -518,10 +518,7 @@ export function triggerDeathSequence(title: string, desc: string, isConvoy: bool
   const lh = byId('lockHint');
   if (lh) lh.style.display = 'none';
   byId('touchLayer')?.classList.remove('active');
-  rt.rewardSpin = null;
-  const rm = byId('rewardMachine');
-  if (rm) rm.hidden = true;
-  byId('gameScreen')?.classList.remove('slot-open');
+  resetSlotMachine();
   ['L', 'R', 'B'].forEach((k) => {
     const el = byId(`hitDir${k}`);
     if (el) el.style.opacity = '0';
@@ -646,6 +643,7 @@ export function endGame(win: boolean, title: string, desc: string): void {
   const ip = byId('interactPrompt');
   if (ip) ip.style.display = 'none';
   byId('touchLayer')?.classList.remove('active');
+  resetSlotMachine();
   populateEndLedger(win, title, desc);
   byId('endModal')?.classList.add('active', 'reveal-ledger');
 }

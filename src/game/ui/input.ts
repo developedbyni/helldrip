@@ -92,7 +92,7 @@ export function bindInputEvents(): void {
     if (e.code === 'KeyR') startReload();
     if (e.code === 'KeyE' && !e.repeat) triggerInteract();
     if (e.code === 'KeyQ' && !e.repeat) useClassAbility();
-    if (e.code === 'KeyG' && !e.repeat) buySlotSpin();
+    if ((e.code === 'KeyG' || e.key.toLowerCase() === 'g') && !e.repeat) buySlotSpin();
   });
 
   window.addEventListener('keyup', (e) => {
@@ -147,16 +147,22 @@ export function bindInputEvents(): void {
   });
 
   // In-game HUD controls
-  byId('abilityKey')?.addEventListener('click', useClassAbility);
-  byId('stAbilHit')?.addEventListener('click', useClassAbility);
-  byId('slotKey')?.addEventListener('click', buySlotSpin);
-  byId('mapKey')?.addEventListener('click', () => {
+  const bindHudClick = (el: HTMLElement | null, fn: () => void) => {
+    el?.addEventListener('click', () => {
+      el.blur();
+      fn();
+    });
+  };
+  bindHudClick(byId('abilityKey'), useClassAbility);
+  bindHudClick(byId('stAbilHit'), useClassAbility);
+  bindHudClick(byId('slotKey'), buySlotSpin);
+  bindHudClick(byId('mapKey'), () => {
     lv.map = !lv.map;
   });
-  byId('interactPrompt')?.addEventListener('click', triggerInteract);
-  byId('pauseHudBtn')?.addEventListener('click', pauseGame);
+  bindHudClick(byId('interactPrompt'), triggerInteract);
+  bindHudClick(byId('pauseHudBtn'), pauseGame);
   document.querySelectorAll<HTMLElement>('[data-wep-slot]').forEach((el) => {
-    el.addEventListener('click', () => switchWeapon(Number(el.dataset.wepSlot)));
+    bindHudClick(el, () => switchWeapon(Number(el.dataset.wepSlot)));
   });
 
   // Mobile Multi-Touch

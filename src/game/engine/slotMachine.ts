@@ -4,8 +4,8 @@ import { fx, rt, session } from '../state';
 import { byId, showToast, updateHud } from '../ui/hud';
 
 const SM_CELL = 46;
-const SM_WIN = 82;
-const SM_PAD = (SM_WIN - SM_CELL) / 2;
+const SM_WIN_INNER = 78; // 82px height minus 2px top + 2px bottom border
+const SM_PAD = (SM_WIN_INNER - SM_CELL) / 2;
 const SM_LOOPS = 5;
 
 function smCellHtml(idx: number): string {
@@ -16,9 +16,23 @@ export function getMaxMag(i: number): number {
   return Math.round(WEAPONS[i].mag * (1 + (rt.skills['hs_mag'] || 0) * 0.25));
 }
 
+export function resetSlotMachine(): void {
+  rt.rewardSpin = null;
+  rt.pendingWaveSlot = null;
+  const panel = byId('rewardMachine');
+  if (panel) {
+    panel.hidden = true;
+    panel.classList.remove('jackpot', 'major', 'closing');
+    panel.innerHTML = '';
+    void panel.offsetWidth;
+  }
+  byId('gameScreen')?.classList.remove('slot-open');
+}
+
 export function buySlotSpin(): void {
   if (!rt.gameRunning || rt.gamePaused || rt.deathSeq.active) return;
   if (rt.rewardSpin) {
+    playSfx('ui');
     showToast('REELS ALREADY SPINNING');
     return;
   }
@@ -34,6 +48,10 @@ export function buySlotSpin(): void {
 
 export function startRewardSpin(round: number, force = false, customTag = ''): void {
   if (!force && (round === rt.lastRewardWave || session.selectedMode !== 'protect')) return;
+  if (!customTag && rt.rewardSpin) {
+    rt.pendingWaveSlot = round;
+    return;
+  }
   if (!customTag) rt.lastRewardWave = round;
   const major = !customTag && round % 5 === 0;
   const rolled = Array.from({ length: 3 }, () => Math.floor(Math.random() * 4));
@@ -139,6 +157,7 @@ export function updateRewardSpin(dt: number): void {
     spin.awarded = true;
     const counts = [0, 0, 0, 0];
     const rewards: string[] = [];
+    let totalCoins = 0;
     spin.rolled.forEach((v) => counts[v]++);
     const jackpot = counts.includes(3);
     const mult = (jackpot ? 2 : 1) * (spin.major ? 2 : 1);
@@ -150,7 +169,7 @@ export function updateRewardSpin(dt: number): void {
       if (i === 0) {
         const grant = Math.round(n * 35 * scale);
         rt.player.coins += grant;
-        rewards.push(`+${grant} COINS`);
+        totalCoins += grant;
       }
       if (i === 1) {
         rt.wepMag[rt.curWep] = getMaxMag(rt.curWep);
@@ -162,8 +181,9 @@ export function updateRewardSpin(dt: number): void {
           }
         }
         if (!stocked) {
-          rt.player.coins += n * 25;
-          rewards.push(`+${n * 25} COINS`);
+          const bonus = n * 25;
+          rt.player.coins += bonus;
+          totalCoins += bonus;
         } else {
           rewards.push(`AMMO +${n} MAG`);
         }
@@ -176,7 +196,7 @@ export function updateRewardSpin(dt: number): void {
           const reserve = Math.round((gain - restore) * 0.25);
           rt.player.coins += reserve;
           if (restore > 0) rewards.push(`+${Math.ceil(restore)} CONVOY`);
-          if (reserve > 0) rewards.push(`+${reserve} COINS`);
+          totalCoins += reserve;
         } else if (session.selectedMode === 'escort' && !rt.payload.down) {
           const gain = Math.round(n * 35);
           const restore = Math.min(gain, rt.payload.maxHp - rt.payload.hp);
@@ -184,7 +204,7 @@ export function updateRewardSpin(dt: number): void {
           const reserve = Math.round((gain - restore) * 0.4);
           rt.player.coins += reserve;
           if (restore > 0) rewards.push(`+${Math.ceil(restore)} PILGRIM`);
-          if (reserve > 0) rewards.push(`+${reserve} COINS`);
+          totalCoins += reserve;
         } else {
           const gain = Math.round(n * 28);
           const restore = Math.min(gain, rt.player.maxHp - rt.player.hp);
@@ -192,7 +212,7 @@ export function updateRewardSpin(dt: number): void {
           const reserve = Math.round((gain - restore) * 0.6);
           rt.player.coins += reserve;
           if (restore > 0) rewards.push(`+${Math.ceil(restore)} HP`);
-          if (reserve > 0) rewards.push(`+${reserve} COINS`);
+          totalCoins += reserve;
         }
       }
       if (i === 3) {
@@ -202,9 +222,11 @@ export function updateRewardSpin(dt: number): void {
         const coins = Math.round((gain - add) * 0.5);
         rt.player.coins += coins;
         if (add > 0) rewards.push(`+${Math.ceil(add)} ARMOR`);
-        if (coins > 0) rewards.push(`+${coins} COINS`);
+        totalCoins += coins;
       }
     }
+    if (totalCoins > 0) rewards.unshift(`+${totalCoins} COINS`);
+
     panel.classList.toggle('jackpot', jackpot);
     const pay = byId('smPayout');
     if (pay) {
@@ -219,10 +241,11 @@ export function updateRewardSpin(dt: number): void {
 
   if (t >= 4.85 && !panel.classList.contains('closing')) panel.classList.add('closing');
   if (t >= 5.2) {
-    rt.rewardSpin = null;
-    panel.hidden = true;
-    panel.classList.remove('jackpot', 'major', 'closing');
-    const gs = byId('gameScreen');
-    if (gs) gs.classList.remove('slot-open');
+    const queuedRound = rt.pendingWaveSlot;
+    resetSlotMachine();
+    updateHud();
+    if (queuedRound !== null && rt.gameRunning && !rt.deathSeq.active) {
+      startRewardSpin(queuedRound);
+    }
   }
 }

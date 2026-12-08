@@ -299,47 +299,6 @@
   font: 700 10px/1 var(--gate-mono);
   color: var(--ac, #f06648);
 }
-#gameScreen #slotKey {
-  position: absolute;
-  right: 10px;
-  top: calc(130px + env(safe-area-inset-top));
-  z-index: 38;
-  min-width: 146px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 5px 9px;
-  background: rgba(20, 18, 19, 0.92);
-  border: 1px solid #4c423f;
-  border-left: 3px solid #6b5434;
-  color: #a89f96;
-  font: 700 11px/1 var(--gate-mono);
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  pointer-events: auto;
-  transition: border-color 0.14s, color 0.14s, background-color 0.14s;
-}
-#gameScreen #slotKey.ready {
-  border-color: #8a6c3e;
-  border-left-color: #eab973;
-  color: #f7d279;
-}
-#gameScreen #slotKey.ready:hover {
-  background: #282118;
-  border-color: #eab973;
-}
-#gameScreen #slotKey:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-#gameScreen #slotKey kbd {
-  background: #121012;
-  border: 1px solid #594b45;
-  padding: 2px 5px;
-  font: 700 10px/1 var(--gate-mono);
-  color: #eab973;
-}
 #gameScreen #slotKey.dying { opacity: 0; pointer-events: none; transition: opacity 0.25s; }
 
 /* Directional Weapon Compass & Map Pill */

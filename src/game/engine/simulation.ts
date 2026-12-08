@@ -20,7 +20,7 @@ import {
   updateDeathSequence,
 } from './combat';
 import { renderGame } from './raycaster';
-import { getMaxMag, startRewardSpin, updateRewardSpin } from './slotMachine';
+import { getMaxMag, resetSlotMachine, startRewardSpin, updateRewardSpin } from './slotMachine';
 
 const TAU = Math.PI * 2;
 
@@ -842,10 +842,9 @@ export function startGame(): void {
 
   rt.skills = {};
   rt.skillPoints = 0;
-  rt.rewardSpin = null;
   rt.lastRewardWave = 0;
-  const rm = byId('rewardMachine');
-  if (rm) rm.hidden = true;
+  rt.nextGuide = 0;
+  resetSlotMachine();
   rt.flowT = 0;
   rt.flowP = null;
   rt.flowR = null;
@@ -911,7 +910,6 @@ export function startGame(): void {
   fx.shake = 0;
   fx.pp = null;
 
-  byId('gameScreen')?.classList.remove('slot-open');
   resetDeathVisuals();
   const bossBar = byId('bossBar');
   if (bossBar) bossBar.style.display = 'none';

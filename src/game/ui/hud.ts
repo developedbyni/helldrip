@@ -214,6 +214,16 @@ export function updateHud(): void {
   }
   rt.prevCoinsHud = coinsNow;
 
+  const slBtn = byId<HTMLButtonElement>('slotKey');
+  const slLbl = byId('slotLabel');
+  if (slBtn) {
+    const canRoll = !rt.rewardSpin && coinsNow >= SLOT_COST;
+    slBtn.disabled = false;
+    slBtn.setAttribute('aria-disabled', String(!canRoll));
+    slBtn.classList.toggle('ready', canRoll);
+    if (slLbl) slLbl.textContent = rt.rewardSpin ? 'ROLLING...' : `SLOT · ${SLOT_COST}c`;
+  }
+
   if (!rt.gameRunning || performance.now() < rt.nextGuide) return;
   rt.nextGuide = performance.now() + 110;
 
@@ -228,15 +238,6 @@ export function updateHud(): void {
     abBtn.classList.toggle('ready', rt.player.abilCd <= 0);
     if (abLbl) abLbl.textContent = role.power.toUpperCase() + (rt.player.abilCd > 0 ? ` · ${Math.ceil(rt.player.abilCd)}s` : '');
     if (abFill) abFill.style.width = `${pct.toFixed(1)}%`;
-  }
-
-  const slBtn = byId<HTMLButtonElement>('slotKey');
-  const slLbl = byId('slotLabel');
-  if (slBtn) {
-    const canRoll = !rt.rewardSpin && coinsNow >= SLOT_COST;
-    slBtn.disabled = !canRoll;
-    slBtn.classList.toggle('ready', canRoll);
-    if (slLbl) slLbl.textContent = rt.rewardSpin ? 'ROLLING...' : `SLOT · ${SLOT_COST}c`;
   }
 
   const vitals = byId('humanVitals');

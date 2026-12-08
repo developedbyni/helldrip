@@ -6,6 +6,9 @@
 }
 #gameScreen.slot-open #bannerMsg { top: 204px; }
 #gameScreen.slot-open #toastMsg { top: 244px; }
+#gameScreen #rewardMachine[hidden] {
+  display: none !important;
+}
 #gameScreen #rewardMachine {
   position: absolute !important;
   top: calc(10px + env(safe-area-inset-top)) !important;
@@ -244,7 +247,6 @@
 @media (max-height: 520px) {
   .coin-copy strong { font-size: 20px; }
   #gameScreen #abilityKey { top: 74px; min-width: 118px; }
-  #gameScreen #slotKey { top: 104px; min-width: 118px; font-size: 10px; }
   #gameScreen #mapKey { top: 88px; }
   #gameScreen #supplyGuide { top: 114px; }
   #gameScreen #humanVitals { top: 60px !important; }

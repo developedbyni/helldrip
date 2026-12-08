@@ -306,6 +306,7 @@ export interface RuntimeState {
   hitDirSide: 'L' | 'R' | 'B';
   deathSeq: DeathSequenceState;
   rewardSpin: RewardSpinState | null;
+  pendingWaveSlot: number | null;
   lastRewardWave: number;
   stBarBg: HTMLCanvasElement | null;
   stCoinPulse: number;
@@ -390,6 +391,7 @@ export const rt: RuntimeState = {
     drops: [],
   },
   rewardSpin: null,
+  pendingWaveSlot: null,
   lastRewardWave: 0,
   stBarBg: null,
   stCoinPulse: 0,

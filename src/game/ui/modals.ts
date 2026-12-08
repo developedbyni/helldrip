@@ -3,6 +3,7 @@ import { changeMusicVolume, cycleTrack, menuMusicStart, stopMusic } from '../aud
 import { playSfx } from '../audio/sfx';
 import { resetDeathVisuals } from '../engine/combat';
 import { resizeGameCanvas, startGame } from '../engine/simulation';
+import { resetSlotMachine } from '../engine/slotMachine';
 import { rt, session, settings } from '../state';
 import { byId, fmtRunTime, modeTitle, runProgressLabel } from './hud';
 
@@ -99,10 +100,7 @@ export function closeSettingsModal(): void {
 }
 
 export function returnToMenu(onReturn?: () => void): void {
-  rt.rewardSpin = null;
-  const rm = byId('rewardMachine');
-  if (rm) rm.hidden = true;
-  byId('gameScreen')?.classList.remove('slot-open');
+  resetSlotMachine();
   rt.gameRunning = false;
   rt.gamePaused = false;
   resetDeathVisuals();
