@@ -92,7 +92,7 @@ Pushing to `main` automatically builds and deploys `dist/` to GitHub Pages.
 
 ## CrazyGames Basic Launch
 
-The preview branch hosts the standalone game and a separate CrazyGames download. The listing archive is available through nightly.link.
+[Play the preview](https://htmlpreview.github.io/?https://raw.githubusercontent.com/developedbyni/helldrip/helldrip-preview/index.html). The preview branch hosts the standalone game and a separate CrazyGames download. The listing archive is available through nightly.link.
 
 - [helldrip-crazygames.zip](https://raw.githubusercontent.com/developedbyni/helldrip/helldrip-preview/helldrip-crazygames.zip) contains the playable game.
 - [helldrip-listing.zip](https://nightly.link/developedbyni/helldrip/workflows/listing/crazygames/helldrip-listing.zip) contains the listing materials.

@@ -33,7 +33,16 @@ jobs:
           node scripts/test-combat.mjs
       - name: Include a direct download with the preview
         if: github.ref == 'refs/heads/crazygames'
-        run: cp build/helldrip-crazygames.zip dist/
+        run: |
+          cp build/helldrip-crazygames.zip dist/
+          # HTML Preview injects styles in the document. Resolve fonts from index.html.
+          node --input-type=module <<'JS'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const html=readFileSync('dist/index.html','utf8');
+          const tag=html.match(/<link rel="stylesheet"[^>]+href="\.\/(assets\/[^"]+\.css)"[^>]*>/);
+          const css=readFileSync('dist/'+tag[1],'utf8').replaceAll('url(./','url(./assets/');
+          writeFileSync('dist/index.html',html.replace(tag[0],()=>'<style>'+css+'</style>'));
+          JS
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/crazygames'
         with:
@@ -85,10 +94,10 @@ jobs:
           test "$(git ls-tree --name-only "$tree")" = "$(printf 'assets\naudio\nfavicon.svg\nhelldrip-crazygames.zip\nindex.html')"
           rev=$(git commit-tree "$tree" "${parent[@]}" -m "Preview of $GITHUB_SHA")
           git push origin "$rev:$branch"
-          echo "url=https://rawcdn.githack.com/$GITHUB_REPOSITORY/$rev/index.html" >> "$GITHUB_OUTPUT"
+          echo "url=https://htmlpreview.github.io/?https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$rev/index.html" >> "$GITHUB_OUTPUT"
           echo "zip=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$rev/helldrip-crazygames.zip" >> "$GITHUB_OUTPUT"
           echo "sha=$(sha256sum preview-files/helldrip-crazygames.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          echo "[Play this build](https://rawcdn.githack.com/$GITHUB_REPOSITORY/$rev/index.html)" >> "$GITHUB_STEP_SUMMARY"
+          echo "[Play this build](https://htmlpreview.github.io/?https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$rev/index.html)" >> "$GITHUB_STEP_SUMMARY"
     outputs:
       url: ${{ steps.publish.outputs.url }}
       zip: ${{ steps.publish.outputs.zip }}
@@ -121,32 +130,24 @@ jobs:
           import { chromium } from 'playwright-core';
           console.log(process.env.URL);
           const browser=await chromium.launch({channel:'chrome'});
-          const play=async url=>{
-            const page=await browser.newPage({viewport:{width:1280,height:720}});
-            page.setDefaultTimeout(13000);
-            page.on('pageerror', e=>console.error(e.message));
-            page.on('console', m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});
-            page.on('requestfailed', r=>console.log(r.url().slice(0,170),r.failure().errorText));
-            page.on('response', r=>{if(r.status()>=400)console.log(r.status(),r.url().slice(0,170))});
-            try {
-              await page.goto(url,{timeout:30000});
-              await page.waitForSelector('.class-pick',{state:'attached'});
-              await page.click('#deployBtn');
-              await page.waitForFunction(()=>document.querySelector('#combatLine')?.textContent.includes('REAP'));
-              await page.keyboard.press('v');
-              await page.keyboard.press('p');
-              await page.click('#resumeBtn');
-              console.log('Passed: public preview',url);
-              return true;
-            } catch (e) {
-              console.log(url,e.message.slice(0,240),await page.title(),(await page.locator('body').innerText()).slice(0,300));
-              return false;
-            } finally {await page.close()}
-          };
           const url=process.env.URL;
-          const results=await Promise.all([url,url.replace('rawcdn.','raw.'),'https://htmlpreview.github.io/?'+url.replace('rawcdn.githack.com','raw.githubusercontent.com')].map(play));
-          await browser.close();
-          if (!results.some(Boolean)) throw Error('Preview did not play');
+          try {
+            const page=await browser.newPage({viewport:{width:1280,height:720}});
+            const errors=[];
+            page.on('pageerror', e=>errors.push(e.message));
+            page.on('response', r=>{if(r.status()>=400 && r.url().includes('raw.githubusercontent.com'))errors.push(r.status()+' '+r.url())});
+            await page.goto(url,{timeout:45000});
+            await page.waitForSelector('.class-pick',{state:'attached'});
+            const fonts=await page.evaluate(async()=> (await document.fonts.load('24px Drip')).length);
+            if(!fonts) throw Error('Display font missing');
+            await page.click('#deployBtn');
+            await page.waitForFunction(()=>document.querySelector('#combatLine')?.textContent.includes('REAP'));
+            await page.keyboard.press('v');
+            await page.keyboard.press('p');
+            await page.click('#resumeBtn');
+            if(errors.length) throw Error(errors.join(', '));
+            console.log('Passed: public preview',url);
+          } finally {await browser.close()}
           JS
 
   check-downloads:

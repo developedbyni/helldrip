@@ -405,8 +405,7 @@ export function rocketExplode(x: number, y: number, dmg: number): void {
     }
   }
   playSfx('explode');
-  for (let i = rt.enemies.length - 1; i >= 0; i--) {
-    const e = rt.enemies[i];
+  for (const e of rt.enemies.slice()) {
     const d = Math.hypot(e.x - x, e.y - y);
     if (d < 3.2) damageEnemy(e, dmg * (1 - d / 3.4), Math.atan2(e.y - y, e.x - x));
   }
@@ -486,7 +485,7 @@ export function populateEndLedger(win: boolean, title: string, desc: string): vo
   setText('dStatWave', runProgressLabel());
   setText('dStatKills', String(rt.player.kills || 0));
   setText('dStatTime', fmtRunTime(rt.runElapsed));
-  setText('endStats', `${CLASSES[session.selectedClass].name} · ${session.selectedDiff.toUpperCase()} · ${rt.player.coins || 0} COINS`);
+  setText('endStats', `${CLASSES[session.selectedClass].name} · ${session.selectedDiff.toUpperCase()} · ${rt.player.coins || 0} COINS · BEST CHAIN ${run.longest}`);
   setText('retryBtnLabel', win ? 'Play again' : 'Try again');
 }
 
