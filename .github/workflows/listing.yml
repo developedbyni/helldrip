@@ -1,0 +1,43 @@
+name: CrazyGames listing media
+on:
+  workflow_dispatch:
+  push:
+    branches: [crazygames, main]
+    paths:
+      - scripts/capture-crazygames.mjs
+      - .github/workflows/listing.yml
+      - docs/crazygames.txt
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save --ignore-scripts playwright-core@1.55.0
+      - name: Prepare video tools
+        run: |
+          if ! command -v ffmpeg; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+      - run: node scripts/capture-crazygames.mjs
+      - run: cp docs/crazygames.txt build/listing/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: helldrip-listing
+          path: build/listing/
+          if-no-files-found: error
+      - name: Check preview frames
+        if: github.ref == 'refs/heads/crazygames'
+        run: |
+          for f in build/listing/*.png build/frames/{20,73,170,231,336,400,462}.png; do
+            echo "Frame $f $(ffmpeg -v error -i "$f" -vf scale=320:-2 -f mjpeg -frames:v 1 - | base64 -w0)"
+          done
