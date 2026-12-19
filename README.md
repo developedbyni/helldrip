@@ -1,6 +1,6 @@
 # HELLDRIP
 
-*When heaven fell into hell.*
+*Kill an angel. Steal its gifts.*
 
 Browser-native retro pixel-art FPS built on a custom Uint32 software raycaster with 4 playable classes, 3 game modes, a character forge, procedural sprites and textures, synthesized stereo SFX, and an original 5-track instrumental score.
 
@@ -13,6 +13,14 @@ Play live at [developedbyni.github.io/helldrip](https://developedbyni.github.io/
 - **Survival** — Endless waves in the courtyard with escalating angel types and archangel boss encounters.
 - **Defense** — Hold the Hellfire Convoy intact across waves with a mechanical supply slot roll between rounds.
 - **Escort** — Push the pilgrim through the seal gates to extraction and survive the gate ambush.
+
+## Combat
+
+Slide into a jump to carry speed, then jump on landing to keep it. Reap an incoming shot to fire it back, or finish a marked angel up close for health and a fresh magazine. Hit with one weapon and switch within 1.6 seconds for a stronger opening shot.
+
+The first kill grants a returning halo. Later gifts can give you a second jump, restore ammo when hit, raise an ally, call lightning or trade health for weapon power. Shoot glowing cracks to blast paths through cover. When a red lightning ring appears, move clear or Reap to send the strike back.
+
+Choose one of three pacts between waves or at an escort checkpoint. Pacts last for that run. Pause to check your build.
 
 ## Playable Classes
 
@@ -28,6 +36,10 @@ Play live at [developedbyni.github.io/helldrip](https://developedbyni.github.io/
 | `WASD` | Move |
 | `Shift` | Sprint |
 | `Space` | Jump |
+| `C` | Slide |
+| `Right click` / `V` | Reap |
+| `X` | Spend 8 HP for 6 seconds of fury with Blasphemy |
+| `1`–`3` during a pact | Choose an offer |
 | `Mouse / LMB` | Aim & fire (click to lock pointer) |
 | `R` | Reload |
 | `E` / `F` | Buy weapon / shrine / open gate / revive |
@@ -80,9 +92,9 @@ Pushing to `main` automatically builds and deploys `dist/` to GitHub Pages.
 
 ## CrazyGames Basic Launch
 
-Download the latest successful builds without a GitHub login via nightly.link.
+The preview branch hosts the standalone game and a separate CrazyGames download. The listing archive is available through nightly.link.
 
-- [helldrip-crazygames.zip](https://nightly.link/developedbyni/helldrip/workflows/deploy/crazygames/helldrip-crazygames.zip) contains the playable game.
+- [helldrip-crazygames.zip](https://raw.githubusercontent.com/developedbyni/helldrip/helldrip-preview/helldrip-crazygames.zip) contains the playable game.
 - [helldrip-listing.zip](https://nightly.link/developedbyni/helldrip/workflows/listing/crazygames/helldrip-listing.zip) contains the listing materials.
 
 If a download fails, sign in to GitHub and use the Artifacts section of the latest successful [CrazyGames branch build](https://github.com/developedbyni/helldrip/actions/workflows/deploy.yml?query=branch%3Acrazygames). Extract the game ZIP first. The upload folder should open directly to `index.html`, `favicon.svg`, `assets/` and `audio/`.
@@ -104,6 +116,6 @@ The build produces `build/crazygames/` and `build/helldrip-crazygames.zip`. Pack
 
 ### Browser and media checks
 
-With Chrome installed, run `npm install --no-save --ignore-scripts playwright-core@1.55.0` after installing project dependencies. Run `node scripts/test-crazygames.mjs` after building to exercise all modes in an iframe with a simulated SDK and an offline fallback. This does not replace portal QA.
+With Chrome installed, run `npm install --no-save --ignore-scripts playwright-core@1.55.0` after installing project dependencies. Run `node scripts/test-crazygames.mjs` after building to exercise all modes in an iframe with a simulated SDK and an offline fallback. Run `node scripts/test-combat.mjs` for movement, combat and pact checks. Verify the final build in the portal too.
 
 With FFmpeg and ffprobe on PATH, `node scripts/capture-crazygames.mjs` writes covers and previews to `build/listing/`. The capture runs scripted encounters through the game's renderer and simulation at 30 fps. It never ships with the game.

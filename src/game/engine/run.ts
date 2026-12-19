@@ -18,10 +18,10 @@ function freshRun() {
   return {
     slide: 0, slideCd: 0, lift: 0, hop: 0, queue: 0, airJump: true,
     reap: 0, swing: 0, confirm: 0, combo: 0, longest: 0, chain: 0, flash: '', feedback: 0,
-    lastGun: -1, swap: 0, blood: 0, nextEvent: 10, event: '', eventTime: 0, thunder: 0,
+    lastGun: -1, swap: 0, blood: 0, nextEvent: 10, lastEvent: '', event: '', eventTime: 0, thunder: 0,
     drops: [] as Drop[], bolts: [] as Bolt[], blades: [] as Blade[], echo: null as Echo | null,
     times: gifts.map(() => 0), ranks: {} as Record<string, number>, offers: [] as string[],
-    waiting: false, wallHits: new Map<number,number>(), lastGift: -1, serial: 0, gust: 0,
+    waiting: false, scorched: new WeakMap<EnemyEntity,number>(), wallHits: new Map<number,number>(), lastGift: -1, serial: 0, gust: 0,
     trail: [] as (Point & { life: number; start: Point })[],
   };
 }
@@ -60,7 +60,7 @@ export function slide(): void {
   p.vx = Math.cos(a)*speed;
   p.vy = Math.sin(a)*speed;
   run.slide = 0.48;
-  run.slideCd = rank('skate') ? 0.75 : 1.35;
+  run.slideCd = rank('skate') ? 0.675 : 1.35;
   if (rank('skate')) {
     const w=rt.curWep;
     if (rt.wepRes[w]>0 && rt.wepMag[w]<WEAPONS[w].mag) {

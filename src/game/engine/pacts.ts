@@ -11,7 +11,7 @@ const deals: Record<string, [string,string,string,number]> = {
   hunger: ['The Hunger','Executions restore 25 more health and reset your class ability.','Lose 15 maximum HP.',1],
   crown: ['Crown of Thorns','Every Reap throws a returning halo. Stolen halos hit twice as hard.','',1],
   storm: ['Storm Choir','Reflected shots call lightning on impact.','',1],
-  pair: ['Crossfire','Switch weapons after a hit to fire a triple burst of damage.','',1],
+  pair: ['Double Cross','Swap guns within 1.6 seconds of a hit. The next shot deals triple damage.','',1],
   glass: ['Glass Gospel','Deal 40% more weapon damage per pact.','Take 25% more damage per pact.',3],
   feast: ['Long Communion','Stolen gifts last 8 seconds longer.','',3],
   scorch: ['Ash Trail','Sliding leaves a line of fire that burns pursuing angels.','',1],
@@ -19,8 +19,8 @@ const deals: Record<string, [string,string,string,number]> = {
   vow: ['Blood Tithe','Gain 120 coins now. Kills pay 35% more.','Pay 12 HP now.',3],
   guard: ['Iron Psalm','Gain 25 maximum armor and fill it.','',4],
   mercy: ['Mercy','Restore 50 HP and gain 12 maximum health.','',Infinity],
-  fury: ['Red Hand','Shot speed increases by 15%.','',Infinity],
-  haste: ['Quick Draw','Reload 20% faster.','',Infinity],
+  fury: ['Red Hand','Fire 15% faster.','',Infinity],
+  haste: ['Sleight of Hand','Reload 20% faster.','',Infinity],
 };
 export const choosing = () => run.offers.length > 0;
 export function openPact(): void {

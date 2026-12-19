@@ -66,6 +66,8 @@ try {
     const { rt, session, settings } = await import('/src/game/state.ts');
     const { gameLoop, startGame, spawnAngel } = await import('/src/game/engine/simulation.ts');
     const { switchWeapon, useClassAbility } = await import('/src/game/engine/combat.ts');
+    const { choosing, takePact } = await import('/src/game/engine/pacts.ts');
+    const { reap } = await import('/src/game/engine/rites.ts');
     const { castRay } = await import('/src/game/world/level.ts');
     let seed = 1207;
     Math.random = () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
@@ -92,6 +94,8 @@ try {
           spawnAngel('ophanim', { x: 17.4, y: 22.8 });
         }
       }
+      if (choosing()) takePact(0);
+      if (frame === 63 || frame === 126) reap();
       const p = rt.player;
       const visible = [];
       for (const enemy of rt.enemies) {

@@ -406,10 +406,12 @@ export function renderGame(): void {
       const bw = sw * 0.56;
       const hp = Math.max(0, rt.relic.hp / rt.relic.maxHp);
       gCtx.drawImage(convoyImg, scrX - sw / 2, scrY - sh, sw, sh);
-      gCtx.fillStyle = '#141010'; gCtx.fillRect(scrX - bw / 2 - 2, scrY - sh - 10, bw + 4, 8);
-      gCtx.fillStyle = '#6b5539'; gCtx.fillRect(scrX - bw / 2 - 1, scrY - sh - 9, bw + 2, 6);
-      gCtx.fillStyle = '#1f1616'; gCtx.fillRect(scrX - bw / 2, scrY - sh - 8, bw, 4);
-      gCtx.fillStyle = hp > 0.35 ? '#d89b48' : '#d9382c'; gCtx.fillRect(scrX - bw / 2, scrY - sh - 8, bw * hp, 4);
+      if (hp < 1 && scrY-sh > H*0.36) {
+        gCtx.fillStyle = '#141010'; gCtx.fillRect(scrX - bw / 2 - 2, scrY - sh - 10, bw + 4, 8);
+        gCtx.fillStyle = '#6b5539'; gCtx.fillRect(scrX - bw / 2 - 1, scrY - sh - 9, bw + 2, 6);
+        gCtx.fillStyle = '#1f1616'; gCtx.fillRect(scrX - bw / 2, scrY - sh - 8, bw, 4);
+        gCtx.fillStyle = hp > 0.35 ? '#d89b48' : '#d9382c'; gCtx.fillRect(scrX - bw / 2, scrY - sh - 8, bw * hp, 4);
+      }
     } else if (s.k === 'cp') {
       const cpIdx = s.ref as number;
       const got = cpIdx < rt.payload.cp;

@@ -1,4 +1,4 @@
-import { rt, session, fx, settings, world } from '../state';
+import { rt, fx, settings, world } from '../state';
 import { playSfx } from '../audio/sfx';
 import { castRay, isWalkable } from '../world/level';
 import { showToast, byId } from '../ui/hud';
@@ -51,7 +51,7 @@ export function steal(d:Drop): void {
   if (i===3) run.echo={x:d.x,y:d.y,enemy:{...d.source,hp:1,pain:0,windup:0},cd:0};
   burst(d,'#7ae7dc');
   playSfx('wings');
-  showToast(gifts[i].toUpperCase()+'  /  '+giftTips[i]);
+  showToast(gifts[i].toUpperCase()+'  /  '+(i===5&&settings.touchMode?'Tap FURY to trade 8 HP for fury':giftTips[i]));
 }
 
 export function bloodPrice(): void {
@@ -159,7 +159,7 @@ function updateEcho(dt:number):void {
   if(!spr) return;
   if(!active(3)) {run.echo=null;return;}
   const p=rt.player;
-  const x=p.x+Math.cos(p.angle+1.12)*1.3, y=p.y+Math.sin(p.angle+1.12)*1.3;
+  const x=p.x+Math.cos(p.angle+0.39)*2.1, y=p.y+Math.sin(p.angle+0.39)*2.1;
   spr.x+=(x-spr.x)*Math.min(1,dt*4);
   spr.y+=(y-spr.y)*Math.min(1,dt*4);
   if(!isWalkable(spr.x,spr.y)) {spr.x=p.x; spr.y=p.y;}
@@ -183,7 +183,8 @@ export function eventTick(dt:number):void {
   }
   if(rt.enemies.length && (run.nextEvent-=dt)<=0) {
     run.nextEvent=18+Math.random()*9;
-    run.event=['Thunderhead','Harvest','Crossfire'][Math.floor(Math.random()*3)];
+    const events=['Thunderhead','Harvest','Crossfire'].filter(name=>name!==run.lastEvent);
+    run.event=run.lastEvent=events[Math.floor(Math.random()*events.length)];
     run.eventTime=8;
     run.thunder=0;
     showToast(run.event==='Thunderhead'?'THUNDERHEAD  /  Dodge or Reap the strike':
@@ -233,7 +234,11 @@ export function tickRites(dt:number):void {
   for (const t of run.trail) {
     t.life-=dt;
     if (t.x===t.start.x && t.y===t.start.y) {
-      for(const e of rt.enemies.slice()) if(distance(t,e)<0.7) damageEnemy(e,dt*30,bearing(t,e));
+      for (const e of rt.enemies.slice()) {
+        if (distance(t,e)>=0.74 || (run.scorched.get(e)??0)>rt.runElapsed) continue;
+        run.scorched.set(e,rt.runElapsed+0.2);
+        damageEnemy(e,14,bearing(t,e));
+      }
     }
   }
   run.trail=run.trail.filter(t=>t.life>0);
@@ -251,8 +256,8 @@ export function tickRites(dt:number):void {
   write('strikeCue',warn?'MOVE  /  '+key+' TO REDIRECT':exec?key+'  EXECUTE':run.feedback>0?run.flash:'');
   write('chainLine',run.combo>1?run.combo+' KILLS  ×  '+run.chain.toFixed(1)+'s':'');
   write('omen',run.eventTime>0?run.event.toUpperCase()+'  '+Math.ceil(run.eventTime):'');
-  write('gifts',gifts.map((name,i)=>active(i)?(i===5?'[X] ':'')+name+' '+Math.ceil(run.times[i]):'').filter(Boolean).join('   /   '));
-  write('combatLine',(settings.touchMode?'':'[C] ')+(run.slideCd>0?run.slideCd.toFixed(1):'SLIDE')+'   '+(settings.touchMode?'':'[RMB] ')+(run.reap>0?run.reap.toFixed(1):active(1)||rank('crown')?'HALO':'REAP'));
+  write('gifts',gifts.map((name,i)=>active(i)?(i===5&&!settings.touchMode?'[X] ':'')+name+' '+Math.ceil(run.times[i]):'').filter(Boolean).join('   /   '));
+  write('combatLine',run.blood>0?'FURY  '+run.blood.toFixed(1)+'s   ×2 DMG':(settings.touchMode?'':'[C] ')+(run.slideCd>0?run.slideCd.toFixed(1):'SLIDE')+'   '+(settings.touchMode?'':'[RMB] ')+(run.reap>0?run.reap.toFixed(1):active(1)||rank('crown')?'HALO':'REAP'));
   const blood=byId('tBlood');
-  if(blood) blood.hidden=!active(5);
+  if(blood) blood.hidden=!active(5) || run.blood>0;
 }

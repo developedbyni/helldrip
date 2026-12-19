@@ -101,7 +101,6 @@ try {
   console.log('Combat tests:',trace.join(', '));
   assert.deepEqual(errors,[]);
   await page.waitForSelector('#bargain:not([hidden])');
-  console.log('Screen pact '+(await page.screenshot({type:'jpeg',quality:57})).toString('base64'));
   await page.keyboard.press('2');
   await page.waitForSelector('#bargain',{state:'hidden'});
   assert.deepEqual(errors,[]);

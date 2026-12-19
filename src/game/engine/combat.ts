@@ -307,7 +307,7 @@ export function fireWeapon(): void {
       fromPlayer: true,
       rocket: true,
       dmg: w.dmg * mods.dmg,
-      col: w.col,
+      col: run.blood>0 ? '#ff4627' : w.col,
     });
     if (rt.wepMag[rt.curWep] === 0) startReload();
     updateHud();
@@ -340,16 +340,20 @@ export function fireWeapon(): void {
     }
     let bestE: EnemyEntity | null = null;
     let bestD = wallDist;
+    const pierced: EnemyEntity[] = [];
     for (const e of rt.enemies) {
       const dist = Math.hypot(e.x - rt.player.x, e.y - rt.player.y);
-      if (dist > bestD) continue;
+      if (dist > wallDist || (run.blood<=0 && dist>bestD)) continue;
       let diff = Math.atan2(e.y - rt.player.y, e.x - rt.player.x) - ang;
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       const aimZ = camZ + rt.player.pitch * 0.65 * dist;
       if (Math.abs(diff) < (0.5 * e.sz) / Math.max(0.4, dist) && Math.abs(aimZ - (e.z + e.sz * 0.45)) < e.sz * 0.72) {
-        bestD = dist;
-        bestE = e;
+        if (run.blood>0) pierced.push(e);
+        if (dist<=bestD) {
+          bestD = dist;
+          bestE = e;
+        }
       }
     }
     if (bestE) {
@@ -358,6 +362,9 @@ export function fireWeapon(): void {
       const isCrit = Math.random() < mods.crit;
       const bossMult = bestE.type === 'boss' ? 1 + getRank('hs_exec') * 0.2 : 1;
       damageEnemy(bestE, w.dmg * mods.dmg * bossMult * (isCrit ? 1.8 : 1), ang, isCrit);
+      for (const other of pierced) {
+        if (other!==bestE) damageEnemy(other, w.dmg*mods.dmg*0.7, ang);
+      }
     } else if (wallDist < w.range - 0.1) {
       if(ray.hit===16) hitSeal(rt.player.x+Math.cos(ang)*(wallDist+0.01),rt.player.y+Math.sin(ang)*(wallDist+0.01),w.dmg*mods.dmg);
       const hx = rt.player.x + Math.cos(ang) * Math.max(0.2, wallDist - 0.06);

@@ -2,10 +2,12 @@ HELLDRIP
 
 Retro first-person shooter · Single player · Landscape
 
-Heaven has fallen into hell. Pick a Demon, Vampire, Oni or Djinn and fight your way through the angelic host. Hold the courtyard against endless waves in Survival, defend the Hellfire Convoy in Defense, or escort a pilgrim through the seal gates. Spend coins on weapons, time your class ability and take on archangels. Customize each fighter in the Character Forge.
+Heaven has fallen into hell. Pick a Demon, Vampire, Oni or Djinn and fight your way through the angelic host. Hold the courtyard against endless waves in Survival, defend the Hellfire Convoy in Defense, or escort a pilgrim through the seal gates. Slide past a charging lancer, throw its halo back through the crowd and finish a wounded angel to reload. Steal six temporary gifts and choose pacts between waves or at checkpoints. Each run starts fresh. Customize each fighter in the Character Forge.
 
 Desktop controls
-WASD to move, left Shift to sprint, Space to jump
+WASD to move, left Shift to sprint, Space to jump, C to slide
+Right-click or V to Reap. Return a shot just before it hits or execute a marked angel up close.
+X to trade 8 HP for six seconds of fury while Blasphemy is active. Pick a pact with 1–3.
 Click the game to capture the mouse. Move the mouse to aim and hold the left button to fire. Drag to aim if mouse capture is unavailable.
 R to reload, 1–5 to switch weapons
 E or F to interact, buy supplies, open gates or revive
@@ -13,4 +15,4 @@ Q for your class ability, G for a supply roll
 M to toggle the map, P to pause or resume
 
 Mobile controls
-Play in landscape. Drag the left stick to move and push it to the edge to sprint. Swipe on the right to aim or drag FIRE to aim while shooting. Tap the on-screen buttons for actions and the status bar for weapons and abilities.
+Play in landscape. Drag the left stick to move and push it to the edge to sprint. Swipe on the right to aim or drag FIRE to aim while shooting. Tap REAP to counter or execute, SLIDE to dodge and FURY when Blasphemy is active. Tap a pact to choose it. Use the status bar for weapons and abilities.

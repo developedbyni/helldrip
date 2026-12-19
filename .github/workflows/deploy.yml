@@ -31,6 +31,9 @@ jobs:
           npm install --no-save --ignore-scripts playwright-core@1.55.0
           node scripts/test-crazygames.mjs
           node scripts/test-combat.mjs
+      - name: Include a direct download with the preview
+        if: github.ref == 'refs/heads/crazygames'
+        run: cp build/helldrip-crazygames.zip dist/
       - uses: actions/upload-artifact@v4
         if: github.ref == 'refs/heads/crazygames'
         with:
@@ -79,13 +82,17 @@ jobs:
           (cd preview-files && git --git-dir="$GITHUB_WORKSPACE/.git" --work-tree="$PWD" add -f -A -- .)
           tree=$(git write-tree)
           git ls-tree -r --name-only "$tree"
-          test "$(git ls-tree --name-only "$tree")" = "$(printf 'assets\naudio\nfavicon.svg\nindex.html')"
+          test "$(git ls-tree --name-only "$tree")" = "$(printf 'assets\naudio\nfavicon.svg\nhelldrip-crazygames.zip\nindex.html')"
           rev=$(git commit-tree "$tree" "${parent[@]}" -m "Preview of $GITHUB_SHA")
           git push origin "$rev:$branch"
-          echo "url=https://raw.githack.com/$GITHUB_REPOSITORY/$rev/index.html" >> "$GITHUB_OUTPUT"
-          echo "[Play this build](https://raw.githack.com/$GITHUB_REPOSITORY/$rev/index.html)" >> "$GITHUB_STEP_SUMMARY"
+          echo "url=https://rawcdn.githack.com/$GITHUB_REPOSITORY/$rev/index.html" >> "$GITHUB_OUTPUT"
+          echo "zip=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$rev/helldrip-crazygames.zip" >> "$GITHUB_OUTPUT"
+          echo "sha=$(sha256sum preview-files/helldrip-crazygames.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+          echo "[Play this build](https://rawcdn.githack.com/$GITHUB_REPOSITORY/$rev/index.html)" >> "$GITHUB_STEP_SUMMARY"
     outputs:
       url: ${{ steps.publish.outputs.url }}
+      zip: ${{ steps.publish.outputs.zip }}
+      sha: ${{ steps.publish.outputs.sha }}
 
   smoke-preview:
     needs: preview
@@ -96,6 +103,16 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --ignore-scripts playwright-core@1.55.0
+      - name: Verify the direct ZIP link without credentials
+        env:
+          URL: ${{ needs.preview.outputs.zip }}
+          HASH: ${{ needs.preview.outputs.sha }}
+        run: |
+          echo "$URL"
+          curl -fsSL --retry 4 --retry-all-errors --max-time 45 "$URL" -o portal.zip
+          echo "$HASH  portal.zip" | sha256sum --check
+          unzip -tq portal.zip
+          unzip -Z1 portal.zip
       - name: Open the public preview and launch a mission
         env:
           URL: ${{ needs.preview.outputs.url }}
@@ -104,19 +121,32 @@ jobs:
           import { chromium } from 'playwright-core';
           console.log(process.env.URL);
           const browser=await chromium.launch({channel:'chrome'});
-          try {
+          const play=async url=>{
             const page=await browser.newPage({viewport:{width:1280,height:720}});
+            page.setDefaultTimeout(13000);
             page.on('pageerror', e=>console.error(e.message));
-            page.on('response', r=>{if(r.status()>=400)console.log(r.status(),r.url())});
-            await page.goto(process.env.URL,{timeout:30000});
-            await page.waitForSelector('.class-pick',{state:'attached',timeout:15000});
-            await page.click('#deployBtn');
-            await page.waitForFunction(()=>document.querySelector('#combatLine').textContent.includes('REAP'));
-            await page.keyboard.press('v');
-            await page.keyboard.press('p');
-            await page.click('#resumeBtn');
-            console.log('Passed: public preview');
-          } finally {await browser.close()}
+            page.on('console', m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});
+            page.on('requestfailed', r=>console.log(r.url().slice(0,170),r.failure().errorText));
+            page.on('response', r=>{if(r.status()>=400)console.log(r.status(),r.url().slice(0,170))});
+            try {
+              await page.goto(url,{timeout:30000});
+              await page.waitForSelector('.class-pick',{state:'attached'});
+              await page.click('#deployBtn');
+              await page.waitForFunction(()=>document.querySelector('#combatLine')?.textContent.includes('REAP'));
+              await page.keyboard.press('v');
+              await page.keyboard.press('p');
+              await page.click('#resumeBtn');
+              console.log('Passed: public preview',url);
+              return true;
+            } catch (e) {
+              console.log(url,e.message.slice(0,240),await page.title(),(await page.locator('body').innerText()).slice(0,300));
+              return false;
+            } finally {await page.close()}
+          };
+          const url=process.env.URL;
+          const results=await Promise.all([url,url.replace('rawcdn.','raw.'),'https://htmlpreview.github.io/?'+url.replace('rawcdn.githack.com','raw.githubusercontent.com')].map(play));
+          await browser.close();
+          if (!results.some(Boolean)) throw Error('Preview did not play');
           JS
 
   check-downloads:
@@ -132,7 +162,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for pair in deploy:helldrip-crazygames listing:helldrip-listing; do
+          for pair in listing:helldrip-listing; do
             workflow=${pair%:*}
             name=${pair#*:}
             run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$workflow.yml/runs?branch=crazygames&status=success&per_page=1" --jq '.workflow_runs[0].id // empty')
