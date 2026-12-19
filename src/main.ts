@@ -1,4 +1,6 @@
 import './styles/index.css';
+import { initPlatform } from './game/platform';
+import { bindAudioLifecycle } from './game/audio/sfx';
 
 import { drawSleeveArt } from './game/art/glyphs';
 import { drawHiBitDemon } from './game/art/roster';
@@ -13,6 +15,8 @@ import { animateMenu, bindMenuEvents, renderClassCards, selectDiff, updateNavSum
 import { bindModalEvents } from './game/ui/modals';
 
 function bootstrap(): void {
+  initPlatform();
+  bindAudioLifecycle();
   buildAllTextures();
   buildAllSprites();
 

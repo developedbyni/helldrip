@@ -1,7 +1,7 @@
 import { TRACK_FILES, TRACK_NAMES, TRACK_SAMPLES } from '../config';
 import { rt, session, settings } from '../state';
 import type { MusicSession } from '../types';
-import { getAudioContext, initAudio, playSfx } from './sfx';
+import { audioOutput, getAudioContext, initAudio, playSfx } from './sfx';
 
 const sessions = new Map<'menu' | 'combat', MusicSession>();
 const decoded = new Map<number, Promise<AudioBuffer>>();
@@ -86,7 +86,7 @@ function selectTrack(sess: MusicSession, index: number): void {
       source.loopStart = trim;
       source.loopEnd = Math.min(buffer.duration, trim + desired);
       source.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(audioOutput(ctx));
       gain.gain.setValueAtTime(0, now);
       gain.gain.setTargetAtTime(gainFor(sess.kind), now, 0.032);
       source.onended = () => {

@@ -31,7 +31,7 @@ export const settings: GameSettings = {
   invertY: false,
   sfxVol: 0.8,
   musVol: 0.45,
-  touchMode: 'ontouchstart' in window || navigator.maxTouchPoints > 0,
+  touchMode: window.matchMedia('(pointer: coarse)').matches,
   fovDeg: 60,
 };
 

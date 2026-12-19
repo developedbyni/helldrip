@@ -1,3 +1,4 @@
+import { syncGameplay } from '../platform';
 import { CLASSES, WEAPONS } from '../config';
 import { stopMusic } from '../audio/music';
 import { playSfx, playSplat } from '../audio/sfx';
@@ -501,6 +502,7 @@ export function triggerDeathSequence(title: string, desc: string, isConvoy: bool
     // Ignore portrait draw errors on teardown
   }
   rt.gameRunning = false;
+  syncGameplay();
   rt.gamePaused = false;
   rt.keys = {};
   rt.fireHeld = false;
@@ -634,6 +636,7 @@ export function updateDeathSequence(dt: number): void {
 export function endGame(win: boolean, title: string, desc: string): void {
   if (!rt.gameRunning) return;
   rt.gameRunning = false;
+  syncGameplay();
   rt.gamePaused = false;
   stopMusic();
   if (document.pointerLockElement) document.exitPointerLock();

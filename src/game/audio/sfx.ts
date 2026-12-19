@@ -7,6 +7,41 @@ interface ExtendedAudioContext extends AudioContext {
 
 let audioCtx: ExtendedAudioContext | null = null;
 
+let master: GainNode | undefined;
+let hostMuted = false;
+
+function syncOutput(): void {
+  if (master) master.gain.value = hostMuted || document.hidden ? 0 : 1;
+}
+
+// All tracks, sampled effects and synthesizers share the host's mute switch.
+export function audioOutput(ctx: AudioContext): GainNode {
+  if (!master || master.context !== ctx) {
+    master = ctx.createGain();
+    master.connect(ctx.destination);
+    syncOutput();
+  }
+  return master;
+}
+
+export function setHostMuted(muted: boolean): void {
+  hostMuted = muted;
+  syncOutput();
+}
+
+function resumeAudio(): void {
+  if (audioCtx && !document.hidden && audioCtx.state !== 'running' && audioCtx.state !== 'closed') {
+    audioCtx.resume().catch(() => {});
+  }
+}
+
+export function bindAudioLifecycle(): void {
+  document.addEventListener('visibilitychange', syncOutput);
+  for (const event of ['pointerdown', 'keydown', 'touchend'] as const) {
+    document.addEventListener(event, resumeAudio, { capture: true, passive: true });
+  }
+}
+
 export function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
@@ -14,11 +49,13 @@ export function getAudioContext(): AudioContext | null {
 export function initAudio(): void {
   if (!audioCtx) {
     const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (AC) audioCtx = new AC() as ExtendedAudioContext;
+    try {
+      if (AC) audioCtx = new AC() as ExtendedAudioContext;
+    } catch {
+      return;
+    }
   }
-  if (audioCtx && audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(() => {});
-  }
+  resumeAudio();
 }
 
 export function playSplat(big: boolean): void {
@@ -37,7 +74,7 @@ export function playSplat(big: boolean): void {
     s.buffer = b;
     s.connect(f);
     f.connect(q);
-    q.connect(audioCtx.destination);
+    q.connect(audioOutput(audioCtx));
     s.start();
   } catch {
     // Ignore audio context startup failures
@@ -75,7 +112,7 @@ function ensureMixer(ac: AudioContext): void {
   mixerLimiter.attack.value = 0.003;
   mixerLimiter.release.value = 0.085;
   mixerOut.connect(mixerLimiter);
-  mixerLimiter.connect(ac.destination);
+  mixerLimiter.connect(audioOutput(ac));
 }
 
 function buildStereoCue(ac: AudioContext, cue: string, weapon: number, variation: number): AudioBuffer {
@@ -294,7 +331,7 @@ function playSynthSfx(type: string): void {
       }
       sh.curve = c;
       sh.oversample = 'none';
-      sh.connect(ac.destination);
+      sh.connect(audioOutput(ac));
       return sh;
     })());
 
@@ -315,7 +352,7 @@ function playSynthSfx(type: string): void {
     gn.gain.setValueAtTime(g * v, now + del);
     gn.gain.exponentialRampToValueAtTime(0.001, now + del + d);
     o.connect(gn);
-    gn.connect(raw ? ac.destination : gritBus);
+    gn.connect(raw ? audioOutput(ac) : gritBus);
     o.start(now + del);
     o.stop(now + del + d + 0.01);
   };

@@ -1,3 +1,4 @@
+import { syncGameplay, toggleTouchMode } from '../platform';
 import { CLASSES } from '../config';
 import { changeMusicVolume, cycleTrack, menuMusicStart, stopMusic } from '../audio/music';
 import { playSfx } from '../audio/sfx';
@@ -25,10 +26,7 @@ export function toggleInvertY(): void {
 
 export function toggleTouch(): void {
   playSfx('ui');
-  settings.touchMode = !settings.touchMode;
-  const btn = byId('touchBtn');
-  if (btn) btn.textContent = settings.touchMode ? 'ON' : 'OFF';
-  byId('touchLayer')?.classList.toggle('active', rt.gameRunning && settings.touchMode);
+  toggleTouchMode();
 }
 
 export function setPauseTab(tab: 'pause' | 'settings' | 'controls'): void {
@@ -74,8 +72,10 @@ export function openSettingsModal(): void {
 }
 
 export function pauseGame(): void {
-  if (!rt.gameRunning || rt.deathSeq.active) return;
+  if (!rt.gameRunning || rt.gamePaused || rt.deathSeq.active) return;
   rt.gamePaused = true;
+  syncGameplay();
+  document.dispatchEvent(new Event('helldrip:reset-input'));
   rt.keys = {};
   rt.fireHeld = false;
   rt.isDragLook = false;
@@ -95,6 +95,7 @@ export function closeSettingsModal(): void {
   byId('settingsModal')?.classList.remove('active');
   if (rt.gameRunning) {
     rt.gamePaused = false;
+    syncGameplay();
     rt.lastTime = performance.now();
   }
 }
@@ -102,6 +103,7 @@ export function closeSettingsModal(): void {
 export function returnToMenu(onReturn?: () => void): void {
   resetSlotMachine();
   rt.gameRunning = false;
+  syncGameplay();
   rt.gamePaused = false;
   resetDeathVisuals();
   stopMusic();

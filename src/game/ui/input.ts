@@ -1,3 +1,4 @@
+import { syncControls } from '../platform';
 import {
   fireWeapon,
   nextOwnedWeapon,
@@ -28,7 +29,7 @@ export function bindInputEvents(): void {
   if (!gameCanvas) return;
 
   window.addEventListener('keydown', (e) => {
-    rt.keys[e.code] = true;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     if (
       e.key === 'Enter' &&
@@ -64,16 +65,19 @@ export function bindInputEvents(): void {
 
     if (e.code === 'Escape' || e.code === 'KeyP') {
       e.preventDefault();
+      if (e.repeat) return;
       if (rt.gamePaused) closeSettingsModal();
       else pauseGame();
       return;
     }
 
     if (rt.gamePaused) return;
+    rt.keys[e.code] = true;
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
 
     if (e.code === 'Tab' || e.code === 'KeyM') {
       e.preventDefault();
-      lv.map = !lv.map;
+      if (!e.repeat) lv.map = !lv.map;
       return;
     }
     if (e.code === 'KeyF') {
@@ -85,10 +89,7 @@ export function bindInputEvents(): void {
     if (e.code === 'Digit3') switchWeapon(2);
     if (e.code === 'Digit4') switchWeapon(3);
     if (e.code === 'Digit5') switchWeapon(4);
-    if (e.code === 'Space' && !e.repeat) {
-      e.preventDefault();
-      triggerJump();
-    }
+    if (e.code === 'Space' && !e.repeat) triggerJump();
     if (e.code === 'KeyR') startReload();
     if (e.code === 'KeyE' && !e.repeat) triggerInteract();
     if (e.code === 'KeyQ' && !e.repeat) useClassAbility();
@@ -134,16 +135,20 @@ export function bindInputEvents(): void {
     }
   });
 
+  let locked = false;
   document.addEventListener('pointerlockchange', () => {
-    const hint = byId('lockHint');
-    if (hint) hint.style.display = document.pointerLockElement === gameCanvas ? 'none' : 'block';
+    const wasLocked = locked;
+    locked = document.pointerLockElement === gameCanvas;
+    syncControls();
+    // Browsers often consume Escape when releasing the pointer.
+    if (wasLocked && !locked) pauseGame();
   });
+  gameCanvas.addEventListener('contextmenu', (event) => event.preventDefault());
 
-  window.addEventListener('blur', () => {
-    rt.keys = {};
-    rt.fireHeld = false;
-    rt.isDragLook = false;
-    if (rt.gameRunning && !rt.gamePaused && !rt.deathSeq.active) pauseGame();
+  window.addEventListener('blur', pauseGame);
+  window.addEventListener('pagehide', pauseGame);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseGame();
   });
 
   // In-game HUD controls
@@ -176,6 +181,16 @@ export function bindInputEvents(): void {
 
   const joyZone = byId('joyZone');
   const joyKnob = byId('joyKnob');
+  const resetTouches = () => {
+    joyId = lookId = fireId = null;
+    rt.joyVec = { x: 0, y: 0 };
+    rt.joySprint = false;
+    rt.fireHeld = false;
+    if (joyKnob) joyKnob.style.transform = 'translate(-50%,-50%)';
+  };
+  byId('touchLayer')?.addEventListener('touchcancel', resetTouches);
+  document.addEventListener('helldrip:reset-input', resetTouches);
+
   const updateJoy = (t: Touch) => {
     if (!joyZone || !joyKnob) return;
     const r = joyZone.getBoundingClientRect();

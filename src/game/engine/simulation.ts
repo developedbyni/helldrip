@@ -1,3 +1,4 @@
+import { onCrazyGames, syncControls, syncGameplay } from '../platform';
 import { BOSS_VARIANTS, CPS, DIFFS, RES_LIST, WEAPONS } from '../config';
 import { autoTrack, menuMusicStop, setTrack, startMusic } from '../audio/music';
 import { initAudio, playSfx } from '../audio/sfx';
@@ -849,14 +850,16 @@ export function startGame(): void {
   rt.flowP = null;
   rt.flowR = null;
   rt.flowHuman = null;
+  document.dispatchEvent(new Event('helldrip:reset-input'));
   rt.keys = {};
+  rt.isDragLook = false;
   rt.fireHeld = false;
   rt.shootCd = 0;
   rt.muzzleFlash = 0;
   rt.hitMarker = 0;
   rt.dmgFlash = 0;
 
-  if (settings.touchMode) {
+  if (!onCrazyGames && settings.touchMode) {
     try {
       const el = document.documentElement;
       const req = el.requestFullscreen ? el.requestFullscreen() : Promise.reject();
@@ -913,10 +916,10 @@ export function startGame(): void {
   resetDeathVisuals();
   const bossBar = byId('bossBar');
   if (bossBar) bossBar.style.display = 'none';
-  byId('touchLayer')?.classList.toggle('active', settings.touchMode);
 
   rt.gameRunning = true;
   rt.gamePaused = false;
+  syncControls();
   menuMusicStop();
   startMusic();
 
@@ -929,5 +932,6 @@ export function startGame(): void {
   switchWeapon(0);
   updateWepPills();
   rt.lastTime = performance.now();
+  syncGameplay();
   rt.frameTicket = requestAnimationFrame(gameLoop);
 }

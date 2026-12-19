@@ -2,7 +2,7 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches: [main, crazygames]
   workflow_dispatch:
 
 permissions:
@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -25,12 +25,22 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - run: npm run build:crazygames
+      - name: Test CrazyGames in Chrome with a simulated portal
+        run: |
+          npm install --no-save --ignore-scripts playwright-core@1.55.0
+          node scripts/test-crazygames.mjs
+      - name: Include the CrazyGames upload in the Pages download directory
+        run: |
+          mkdir -p dist/downloads
+          cp build/helldrip-crazygames.zip dist/downloads/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
