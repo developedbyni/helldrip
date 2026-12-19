@@ -491,8 +491,150 @@ export function buildWeatheredWalls(): void {
   for (const k of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]) weather(wallTex32[k], true);
   weather(floorTex32[1], false);
   weather(floorTex32[2], false);
+  // Backlit lancets, riveted rolling stock, drain valves and sluice grilles.
+  wallTex32[17]=makeTex32(c=>{
+    bricks(c,128,MD,'#775545');
+    for(let i=0;i<5;i++){
+      const x=20+i*19,y=24+Math.abs(i-2)*12;
+      R(c,x-4,y-4,20,110-y,'#180f1a');
+      for(let j=y;j<98;j+=11){
+        R(c,x,j,12,9,pk(['#ff8b38','#ffdd77','#c63822','#ed5012']));
+        R(c,x+5,j,2,9,'#75242a');
+      }
+      R(c,x+3,y-7,6,7,'#ffb13b');
+    }
+    band(c,4);band(c,111);
+  });
+  for(const k of [18,19])wallTex32[k]=makeTex32(c=>{
+    const col=k===18?'#8f3726':'#315067';
+    R(c,0,0,128,128,'#131826');
+    R(c,0,8,128,98,col);
+    for(let x=3;x<128;x+=14){
+      R(c,x,9,5,96,'#160e205b');R(c,x+5,9,2,96,'#ffc09138');
+      for(const y of [10,99])R(c,x+6,y,3,3,'#15141c');
+    }
+    for(const y of [14,86])R(c,0,y,128,5,k===18?'#e7bd77':'#7da7a8');
+    if(k===19){
+      R(c,14,24,100,55,'#1b2432');R(c,16,26,96,51,'#dfad55');
+      c.fillStyle='#24252b';c.font='bold 44px monospace';c.fillText(' 07',8,67);
+    }
+    for(const x of [13,95]){R(c,x,108,20,18,'#0c0b10');R(c,x+4,110,12,9,'#583b39');}
+  });
+  for(const k of [20,21])wallTex32[k]=makeTex32(c=>{
+    bricks(c,128,['#183339','#29484a','#1a3941'],'#476765');
+    for(const y of [9,104]){R(c,0,y,128,13,'#0b151d');R(c,0,y+1,128,6,'#467579');R(c,0,y+2,128,1,'#aeffe1');}
+    if(k===21){
+      R(c,19,23,90,81,'#09242a');
+      for(let i=0;i<10;i++)R(c,23+i*8,26,4,75,pk(['#298189','#4bc5ba','#88ffdb']));
+      for(let y=29;y<99;y+=13)R(c,19,y,90,5,'#132431');
+    }else{
+      for(const x of [15,39,86]){R(c,x,0,16,128,'#101c24');R(c,x+3,0,9,128,'#31535a');R(c,x+4,0,2,128,'#58837a');}
+      for(const r of [29,24,18]){
+        c.lineWidth=5;c.strokeStyle=r===24?'#e37e37':'#1c2023';c.beginPath();c.arc(65,65,r,0,Math.PI*2);c.stroke();
+      }
+      R(c,62,41,6,48,'#d75c28');R(c,41,62,48,6,'#d75c28');
+    }
+  });
+  for(const id of [3,4,5,6])floorTex32[id]=makeTex32(c=>{
+    R(c,0,0,128,128,['#452827','#31303b','#0e5960','#292831'][id-3]);
+    if(id===3){
+      for(const x of [3,122])R(c,x,0,3,128,'#ac6739');
+      for(let i=0;i<32;i++)for(const a of [-1,1])R(c,63+a*(32-i),32+i*2,3,3,'#e39851');
+    }else if(id===4){
+      for(let x=0;x<128;x+=32){R(c,x,5,24,118,'#542f24');R(c,x,5,2,118,'#94644b');}
+      for(const y of [23,100]){
+        R(c,0,y-3,128,13,'#171522');R(c,0,y,128,7,'#8e8992');R(c,0,y,128,2,'#ffcb71');
+      }
+    }else if(id===5){
+      for(let i=0;i<205;i++)R(c,rnd()*128,rnd()*128,rnd()*22,2,pk(['#207d81','#104c5c','#2da59c','#56dacf']));
+    }else{
+      for(let y=0;y<128;y+=8)for(let x=0;x<128;x+=32)R(c,x,y,28,4,'#10141e');
+      for(let x=0;x<128;x+=16)for(let i=0;i<8;i++)R(c,x+i,i,9,1,'#da9d46');
+    }
+  });
+  for(let i=17;i<=21;i++)weather(wallTex32[i],false);
+  for(let i=3;i<=6;i++)weather(floorTex32[i],false);
   wallTex32[14] = wallTex32[2];
   wallTex32[15] = wallTex32[5];
+}
+
+const vistas:Uint32Array[]=[];
+export function arenaSky(id:number):Uint32Array {
+  if(vistas[id]) return vistas[id];
+  const canvas=document.createElement('canvas');
+  canvas.width=1024;canvas.height=256;
+  const g=canvas.getContext('2d')!;
+  const [ink,far,mid,top,glow,sun,lit]=[
+    ['#180f18','#83303a','#481931','#220f28','#ff582d','#ffe089','#ff7a33'],
+    ['#111622','#455276','#293048','#081736','#ce7395','#ffce7e','#ff922d'],
+    ['#0d191e','#267176','#134050','#071d32','#42dbc5','#d8ffd2','#6affde'],
+  ][id];
+  const rect=(x:number,y:number,w:number,h:number,c:string)=>{
+    g.fillStyle=c;g.fillRect(Math.floor(x),Math.floor(y),Math.floor(w),Math.floor(h));
+  };
+  let key=1481;
+  const rand=()=>((key=Math.imul(key,1664525)+1013904223>>>0)/4294967296);
+  const grad=g.createLinearGradient(0,40,0,226);
+  grad.addColorStop(0,top);grad.addColorStop(.53,far);grad.addColorStop(.93,glow);
+  g.fillStyle=grad;g.fillRect(0,0,1024,256);
+  for(let i=0;i<800;i++)rect(rand()*1024,rand()*151,1,1,rand()<.8?'#fffbd747':'#fffad3bd');
+  const disc=(x:number,y:number,r:number,c:string)=>{
+    for(let i=-r;i<=r;i++){
+      const n=Math.floor(Math.sqrt(r*r-i*i));rect(x-n,y+i,n*2,1,c);
+    }
+  };
+  for(const x of [115,468,902]){
+    const y=id===1?162:145;
+    for(let r=74;r>=32;r-=4)disc(x,y,r,glow+'0e');
+    disc(x,y,33,sun);disc(x,y,30,id===0?'#ff6029':sun);
+    if(id===0)disc(x+3,y-3,27,'#360f23');
+    if(id===2)for(let k=0;k<8;k++)rect(x-34,y+10+k*3,68,1,far+'87');
+  }
+  for(let k=0;k<230;k++){
+    const x=rand()*1024,y=90+rand()*105;
+    for(let i=0;i<4;i++)rect(x+rand()*28,y-i*2,rand()*76,2,rand()<.45?mid+'45':lit+'35');
+  }
+  for(let row=0;row<3;row++){
+    const c=[far,mid,ink][row];
+    for(let x=0;x<1024;){
+      const w=9+Math.floor(rand()*21), y=Math.floor(176+row*15-rand()*23);
+      rect(x,y,w,256-y,c);
+      const cx=x+(w>>1);
+      if(id===0){
+        const high=rand()>.42, h=high?26+rand()*48:13;
+        const wid=high?5:3;
+        for(let v=0;v<h;v++){
+          const r=Math.floor(wid*Math.pow(1-v/h,.65));rect(cx-r,y-v,2*r+1,2,c);
+        }
+        if(high)rect(cx-3,y-h+8,7,1,c);
+        for(let a=-1;a<=1;a++)rect(cx+a*3,y+3,1,8,lit+'93');
+        if(x%2)rect(x+1,y-7,3,7,c);
+      }else if(id===1){
+        const h=14+rand()*50;
+        rect(cx,y-h,4,h,c);rect(cx-1,y-h,6,2,c);rect(cx+1,y-h-2,2,2,lit);
+        if(w>=23){
+          rect(cx-24,y-h+7,53,3,c);rect(cx+21,y-h+8,1,20,c);
+          for(let k=0;k<20;k++)rect(cx+k,y-h+Math.floor(k*.4),2,1,c);
+        }
+        for(let k=0;k<6;k++)rect(x+3+k*3,y+4,2,3,rand()>.35?lit:c);
+      }else{
+        rect(x+1,y-15,4,16,c);rect(x+1,y-18,4,2,lit);
+        for(let k=0;k<4;k++)rect(cx-3+2*k,y+4,1,40,k===1?sun:lit+'7a');
+      }
+      x+=w;
+    }
+  }
+  for(let x=0;x<1024;x+=94){
+    rect(x,139,3,80,ink);rect(x-3,143,9,2,ink);
+    for(let i=0;i<94;i++){
+      const sag=Math.sin(Math.PI*i/94);
+      rect(x+i,143+sag*24,1,2,ink);
+      if(id===1)rect(x+i,141+sag*16,1,1,ink);
+      if(id===2 && i%4===0)rect(x+i,143+sag*24,1,rand()*19,ink);
+    }
+    rect(x,137,3,2,lit);
+  }
+  return vistas[id]=new Uint32Array(g.getImageData(0,0,1024,256).data.buffer);
 }
 
 export function buildAllTextures(): void {

@@ -1,5 +1,6 @@
 import { CLASSES, CPS, SLOT_COST, WEAPONS } from '../config';
 import { rt, session, world } from '../state';
+import { currentArena } from '../world/arenas';
 import type { EnemyEntity, GameMode } from '../types';
 
 let bannerTimeout: ReturnType<typeof setTimeout> | undefined;
@@ -139,12 +140,12 @@ export function updateHud(): void {
   const bw = byId('objBarWrap');
   const bf = byId('objBarFill');
   if (session.selectedMode === 'survival') {
-    if (objTitle) objTitle.textContent = `SURVIVAL · WAVE ${rt.wave}`;
+    if (objTitle) objTitle.textContent = `${currentArena().name.toUpperCase()}  /  WAVE ${rt.wave}  ·  ${rt.enemies.length+rt.spawnQueue.length} LEFT`;
     if (objSub) {
       objSub.textContent =
         !rt.enemies.length && !rt.spawnQueue.length
-          ? `WAVE ${rt.wave} CLEAR · NEXT IN ${Math.max(1, Math.ceil(5 - rt.waveTimer))}s`
-          : `Infected Angels: ${rt.enemies.length + rt.spawnQueue.length}`;
+          ? 'WAVE CLEAR'
+          : '';
     }
     if (bw) bw.style.display = 'none';
   } else if (session.selectedMode === 'protect') {

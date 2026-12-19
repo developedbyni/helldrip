@@ -1,3 +1,4 @@
+import { arena } from '../world/arenas';
 import { run } from '../engine/run';
 import { TRACK_FILES, TRACK_NAMES, TRACK_SAMPLES } from '../config';
 import { rt, session, settings } from '../state';
@@ -56,9 +57,9 @@ function retire(voice: MusicSession['voice']): void {
 
 function gainFor(kind: 'menu' | 'combat'): number {
   const volume = Math.max(0, Math.min(1, settings.musVol));
-  if (kind === 'combat' && (!rt.gameRunning || rt.gamePaused)) return 0;
+  if (kind === 'combat' && (!rt.gameRunning || rt.gamePaused)) return rt.gameRunning&&run.slots?volume*.22:0;
   const intensity=Math.min(1,run.combo*0.14+rt.enemies.length*0.045+(rt.bossEntity?0.55:0));
-  return volume * (kind === 'menu' ? 0.64 : 0.37+intensity*0.26);
+  return volume * (kind === 'menu' ? 0.64 : 0.45+intensity*0.24);
 }
 
 function selectTrack(sess: MusicSession, index: number): void {
@@ -96,7 +97,7 @@ function selectTrack(sess: MusicSession, index: number): void {
         filter.connect(gain);
         const shape=()=>{
           if (sess.voice?.source!==source || !sessions.has('combat')) return;
-          const cutoff=rt.gamePaused?650:rt.bossEntity||run.combo>=3?18000:rt.enemies.length?9200:3200;
+          const cutoff=rt.gamePaused?1250:rt.bossEntity||run.combo>=3?18000:rt.enemies.length?9200:3200;
           filter.frequency.setTargetAtTime(cutoff,ctx.currentTime,0.25);
         };
         const timer=setInterval(shape,200);
@@ -151,6 +152,7 @@ function endSession(kind: 'menu' | 'combat'): void {
 
 export function autoTrack(): number {
   if (session.trackSel > 0) return session.trackSel;
+  if (session.selectedMode === 'survival') return rt.wave%arena.rounds===0?4:1+arena.id;
   if (session.selectedMode === 'escort') return [2, 1, 3, 4][(rt.payload.cp || 0) % 4];
   return 1 + ((rt.wave - 1 + (session.selectedMode === 'protect' ? 2 : 0)) % 4);
 }

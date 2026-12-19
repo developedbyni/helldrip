@@ -13,7 +13,8 @@ import {
   gunIcon,
   humanSpr,
 } from '../art/sprites';
-import { ceilTex32, floorTex32, SKY_H, SKY_W, skyTex32, TEX_SZ, wallTex32 } from '../art/textures';
+import { arena } from '../world/arenas';
+import { arenaSky, ceilTex32, floorTex32, SKY_H, SKY_W, skyTex32, TEX_SZ, wallTex32 } from '../art/textures';
 import { demon, fx, lv, rt, session, settings, shadeHex, world } from '../state';
 import type { CorpseEntity, EnemyEntity, LevelItem, ParticleEntity, PickupEntity, ProjectileEntity, PylonEntity, StationEntity } from '../types';
 import { shd } from '../world/maps';
@@ -137,6 +138,7 @@ export function renderGame(): void {
   const rdy1 = dirY + plnY;
   const mapW = world.wallMap[0].length;
   const mapH = world.wallMap.length;
+  const sky=session.selectedMode==='survival'?arenaSky(arena.id):skyTex32;
   const skyOffX = Math.floor((((rt.player.angle / (Math.PI * 2)) % 1) + 1) * SKY_W) % SKY_W;
   const flashPower = rt.muzzleFlash > 0 ? Math.min(1, rt.muzzleFlash / 0.08) * 0.56 : 0;
   const flickWave = Math.sin(performance.now() * 0.011) * 0.065 + Math.sin(performance.now() * 0.029) * 0.035;
@@ -166,7 +168,7 @@ export function renderGame(): void {
             ck,
           );
         } else {
-          frameBuf32[rowOff + x] = skyTex32[sy + ((skyOffX + (((x * 256) / W) | 0)) & 1023)];
+          frameBuf32[rowOff + x] = sky[sy + ((skyOffX + (((x * 256) / W) | 0)) & 1023)];
         }
         fxPos += stepX;
         fyPos += stepY;
@@ -275,6 +277,9 @@ export function renderGame(): void {
       const ty = (texPos | 0) & 127;
       texPos += step;
       let col = tex[(ty << 7) + tx];
+      if ((hit===17 || hit===21 || hit===16) && ((col>>8)&255)>114) {
+        frameBuf32[y*W+x]=col;continue;
+      }
       if (dim < 1) {
         col = (255 << 24) | ((((col >> 16) & 255) * dim) << 16) | ((((col >> 8) & 255) * dim) << 8) | (((col & 255) * dim) | 0);
       }

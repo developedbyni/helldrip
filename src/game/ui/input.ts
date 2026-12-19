@@ -1,6 +1,7 @@
+import { spinAction } from '../engine/payday';
 import { choosing, takePact } from '../engine/pacts';
 import { reap, bloodPrice } from '../engine/rites';
-import { slide } from '../engine/run';
+import { slide, run } from '../engine/run';
 import { syncControls } from '../platform';
 import {
   fireWeapon,
@@ -33,6 +34,13 @@ export function bindInputEvents(): void {
 
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if(run.slots){
+      if(['Space','Enter','KeyG'].includes(e.code)){
+        e.preventDefault();
+        if(!e.repeat)spinAction();
+      }
+      return;
+    }
     if (choosing()) {
       if (/^Digit[123]$/.test(e.code) && !e.repeat) { e.preventDefault(); takePact(Number(e.code.slice(-1))-1); }
       return;

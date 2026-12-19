@@ -1,3 +1,5 @@
+import { arena, currentArena, rotateArena } from '../world/arenas';
+import { openSlots, rollFrame } from './payday';
 import { run, move, resetRun } from './run';
 import { tickRites, counterStrike } from './rites';
 import { openPact, laySeals, hitSeal } from './pacts';
@@ -79,7 +81,7 @@ export function spawnAngel(type: EnemyType, pos?: { x: number; y: number }): voi
     if (bar) bar.style.display = 'block';
     playSfx('boss');
     if (session.selectedMode === 'survival') {
-      if (fx.mini && rt.wave % 4 !== 0) {
+      if (fx.mini) {
         fx.mini = 0;
         e.name = 'ELITE SERAPH';
         e.abil = 'dash';
@@ -88,10 +90,10 @@ export function spawnAngel(type: EnemyType, pos?: { x: number; y: number }): voi
         ensureBossVariant('mini', 'rgba(0,210,170,.5)');
         e.spr = 'mini';
         rt.bossEntity = e;
-        showBanner('ELITE SERAPH ARRIVES!');
+        showBanner('MINIBOSS');
         return;
       }
-      const i = (Math.floor(rt.wave / 4) - 1 + 4) % 4;
+      const i = (Math.floor(rt.wave / 6) - 1 + 4) % 4;
       const b = BOSS_VARIANTS[i];
       e.name = b[0];
       e.abil = b[1];
@@ -107,6 +109,61 @@ export function spawnAngel(type: EnemyType, pos?: { x: number; y: number }): voi
 
 export function startWave(w: number): void {
   rt.wave = w;
+  if(session.selectedMode==='survival'){
+    const round=(w-1)%arena.rounds;
+    const entry=round===0;
+    if(w>1&&entry){
+      rotateArena();
+      generateMaps('survival');
+      Object.assign(rt.player,{x:currentArena().w/2,y:currentArena().h/2,angle:-Math.PI/2,
+        z:0,vz:0,fz:0,vx:0,vy:0,pitch:0,dashTime:0});
+      rt.pickups=[];rt.projectiles=[];rt.shells=[];
+      rt.flowT=0;rt.flowP=null;rt.nearStation=null;
+      fx.parts=[];fx.corpses=[];lv.map=false;
+      run.wallHits.clear();run.trail=[];run.blades=[];run.drops=[];run.bolts=[];
+      if(run.echo)Object.assign(run.echo,{x:rt.player.x,y:rt.player.y});
+    }
+    const p=rt.player;
+    const pattern=(arena.id+Math.floor((w-1)/9))%3;
+    const line:EnemyType[][]=[
+      ['cherub','lancer','cherub','ophanim','cherub','lancer'],
+      ['lancer','cherub','ophanim','lancer','cherub','cherub'],
+      ['cherub','ophanim','cherub','inquisitor','cherub','lancer'],
+    ];
+    const n=Math.min(56,7+w*2+DIFFS[session.selectedDiff].elites);
+    rt.spawnQueue=Array.from({length:n},(_,k)=>{
+      const pack=line[(pattern+(round===1?1:0))%3];
+      if(round===1&&k%4===0) return 'lancer';
+      if(w>3&&k%6===4)return 'inquisitor';
+      return pack[k%pack.length];
+    });
+    if(round===2) {
+      fx.mini=w%6===0?0:1;
+      rt.spawnQueue.splice(3,0,'boss');
+    }
+    if(entry){
+      const formation=[0,-.29,.29];
+      for(const [i,off] of formation.entries()){
+        const a=p.angle+off;
+        const d=i===0?5.1:4.15;
+        const x=p.x+Math.cos(a)*d,y=p.y+Math.sin(a)*d;
+        if(!isWalkable(x,y,.3)||castRay(p.x,p.y,a).dist<d) continue;
+        rt.spawnQueue.shift();
+        spawnAngel(i===0?'ophanim':i===1?'cherub':'lancer',{x,y});
+      }
+    }
+    rt.spawnTimer=entry?.85:.06;
+    run.pursuit=0;run.deadline=0;run.marked=null;
+    run.event='';run.eventTime=0;run.nextEvent=6+Math.random()*3;
+    if(session.gm)setTrack(autoTrack());
+    showBanner(entry?currentArena().tip.toUpperCase():round===1?'RUSH':'BOSS WAVE');
+    lv.items=lv.items.filter(i=>!i.tmp);
+    for(const t of ['h','m','a'] as const) {
+      const spot=findSpawn();
+      lv.items.push({...spot,t,got:0,tmp:1});
+    }
+    return;
+  }
   laySeals(w);
   showBanner(`WAVE ${w} STARTED`);
   if (session.gm) setTrack(autoTrack());
@@ -145,10 +202,7 @@ export function startWave(w: number): void {
     rt.spawnQueue[1]=Math.random()<0.5?'ophanim':'inquisitor';
   }
   if (w % 4 === 0) rt.spawnQueue.push('boss');
-  if (session.selectedMode === 'survival' && w % 3 === 0 && w % 4 !== 0) {
-    rt.spawnQueue.push('boss');
-    fx.mini = 1;
-  }
+
 
   lv.items = lv.items.filter((i) => !i.tmp);
   lv.items.forEach((i) => {
@@ -336,7 +390,8 @@ export function updateGame(dt: number): void {
   if (rt.keys['ArrowUp']) rt.player.pitch = Math.min(0.85, rt.player.pitch + 1.4 * dt);
   if (rt.keys['ArrowDown']) rt.player.pitch = Math.max(-0.85, rt.player.pitch - 1.4 * dt);
 
-  move(dt,mods.spd);
+  const rail=world.floorMap[Math.floor(rt.player.y)]?.[Math.floor(rt.player.x)]===4;
+  move(dt,mods.spd*(rail?1.68:1));
   const grounded=rt.player.z<=0.01;
   const nx = rt.player.x + rt.player.vx * dt;
   const ny = rt.player.y + rt.player.vy * dt;
@@ -652,7 +707,14 @@ export function updateGame(dt: number): void {
           }
           if(!found) spawnAngel(nextType);
         }
-        rt.spawnTimer = Math.max(0.25, 0.9 - rt.wave * 0.04);
+        if(session.selectedMode==='survival') {
+          if(!run.marked && rt.wave%3!==0 && rt.enemies.length && rt.spawnQueue.length===Math.floor((7+rt.wave*2)/2)) {
+            run.marked=rt.enemies.find(e=>e.hp>0 && castRay(rt.player.x,rt.player.y,Math.atan2(e.y-rt.player.y,e.x-rt.player.x)).dist>Math.hypot(e.x-rt.player.x,e.y-rt.player.y))??rt.enemies[0];
+            run.deadline=7;
+            showToast('HIT THE GOLD SKULL  +80 COINS');
+          }
+          rt.spawnTimer=rt.spawnQueue.length%3===0?(rt.wave%3===2?.76:1.26):.22;
+        }else rt.spawnTimer = Math.max(0.25, 0.9 - rt.wave * 0.04);
       }
     } else if (rt.enemies.length === 0) {
       if (rt.waveTimer === 0) {
@@ -664,12 +726,17 @@ export function updateGame(dt: number): void {
           showToast(`WAVE ${rt.wave} CLEARED · +${bn} COINS`);
         } else {
           showBanner(`WAVE ${rt.wave} CLEARED!`);
-          showToast(`+${bn} COINS · CHOOSE A PACT`);
+          rt.projectiles=[];run.bolts=[];
+          showToast(`+${bn} COINS`);
           playSfx('orb');
         }
       }
       rt.waveTimer += dt;
-      if(run.waiting && rt.waveTimer>0.72 && !rt.rewardSpin) { openPact(); return; }
+      if(run.waiting && rt.waveTimer>0.72 && !rt.rewardSpin) {
+        if(session.selectedMode==='survival')openSlots();
+        else openPact();
+        return;
+      }
       if (!run.waiting && rt.waveTimer > 5 && !rt.rewardSpin) {
         rt.waveTimer = 0;
         startWave(rt.wave + 1);
@@ -857,6 +924,8 @@ export function gameLoop(now: number): void {
   if (rt.deathSeq.active) {
     updateDeathSequence(dt);
     if (rt.deathSeq.active) renderGame();
+  } else if(run.slots) {
+    rollFrame(dt);
   } else if (!rt.gamePaused) {
     if (rt.hitStop > 0) {
       rt.hitStop = Math.max(0, rt.hitStop - dt);
@@ -880,6 +949,7 @@ export function startGame(): void {
   session.activeScreen = 'gameScreen';
   resizeGameCanvas();
   resetRun();
+  if(session.selectedMode==='survival')rotateArena(true);
   generateMaps(session.selectedMode);
 
   rt.player = {
@@ -907,9 +977,10 @@ export function startGame(): void {
     shadowBoost: 0,
     fovK: 0,
   };
-  if (session.selectedMode === 'survival' && world.stations[0]) {
-    const st = world.stations[0];
-    rt.player.angle = Math.atan2(st.y - rt.player.y, st.x - rt.player.x);
+  if (session.selectedMode==='survival') {
+    rt.player.x=currentArena().w/2;
+    rt.player.y=currentArena().h/2;
+    rt.player.angle=-Math.PI/2;
   }
   if (session.selectedMode === 'protect') rt.player.angle = Math.PI * 0.5;
 
@@ -946,7 +1017,7 @@ export function startGame(): void {
     }
   }
 
-  rt.ownedWeps = [true, false, false, false, false];
+  rt.ownedWeps = [true, session.selectedMode==='survival', false, false, false];
   rt.wepMag = [6, 2, 32, 24, 4];
   rt.wepRes = [Infinity, 16, 128, 72, 12];
   rt.curWep = 0;
@@ -1002,8 +1073,8 @@ export function startGame(): void {
   } else {
     startWave(1);
   }
-  switchWeapon(0);
-  showToast(settings.touchMode?'REAP  /  Return shots or finish wounded angels':'RIGHT CLICK  /  Return shots or finish wounded angels');
+  switchWeapon(session.selectedMode==='survival'?1:0);
+  showToast(session.selectedMode==='survival'?(settings.touchMode?'SWAP TO SWITCH GUNS  /  REAP TO PARRY':'1 REVOLVER    2 SHOTGUN    RMB PARRY    C SLIDE'):settings.touchMode?'REAP  /  Return shots or finish wounded angels':'RIGHT CLICK  /  Return shots or finish wounded angels');
   updateWepPills();
   rt.lastTime = performance.now();
   syncGameplay();

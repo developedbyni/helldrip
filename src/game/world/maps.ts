@@ -1,3 +1,4 @@
+import { currentArena, layArena } from './arenas';
 import { buildWeatheredWalls } from '../art/textures';
 import { fx, lv, world } from '../state';
 import type { GameMode } from '../types';
@@ -56,18 +57,7 @@ function extras(mode: GameMode, W: number, H: number): void {
       }
     }
   }
-  if (mode === 'survival') {
-    [5, 10, 13, 22, 25, 30].forEach((i) => {
-      put(2, i, 2);
-      put(33, i, 8);
-      put(i, 2, 8);
-      put(i, 33, 2);
-    });
-    [
-      [15, 6], [20, 6], [15, 29], [20, 29],
-      [6, 15], [6, 20], [29, 15], [29, 20],
-    ].forEach(([x, y], k) => put(x, y, k % 2 ? 8 : 6));
-  } else if (mode === 'protect') {
+  if (mode === 'protect') {
     for (let y = 12; y < 24; y++) {
       for (let x = 12; x < 24; x++) {
         if (world.wallMap[y][x] === 0) world.ceilMap[y][x] = 1;
@@ -118,8 +108,8 @@ export function bakeSectorLights(W: number, H: number): void {
 }
 
 export function generateMaps(mode: GameMode): void {
-  const W = mode === 'escort' ? 44 : 36;
-  const H = mode === 'escort' ? 28 : 36;
+  const W = mode === 'survival' ? currentArena().w : mode === 'escort' ? 44 : 36;
+  const H = mode === 'survival' ? currentArena().h : mode === 'escort' ? 28 : 36;
   world.wallMap = Array.from({ length: H }, (_, y) =>
     Array.from({ length: W }, (_, x) => (x === 0 || y === 0 || x === W - 1 || y === H - 1 ? ((x + y) % 5 === 0 ? 4 : 3) : 0)),
   );
@@ -131,48 +121,7 @@ export function generateMaps(mode: GameMode): void {
   floorPattern(W, H, mode);
   perimeter(W, H);
 
-  if (mode === 'survival') {
-    const wing = (x0: number, y0: number, x1: number, y1: number, wt: number) => {
-      for (let y = y0; y <= y1; y++) {
-        for (let x = x0; x <= x1; x++) {
-          world.ceilMap[y][x] = 1;
-          if (x === x0 || x === x1 || y === y0 || y === y1) world.wallMap[y][x] = wt;
-        }
-      }
-      const mx = (x0 + x1) >> 1;
-      const my = (y0 + y1) >> 1;
-      world.wallMap[y0][mx] = 0;
-      world.wallMap[y0][mx + 1] = 0;
-      world.wallMap[y1][mx] = 0;
-      world.wallMap[y1][mx + 1] = 0;
-      world.wallMap[my][x0] = 0;
-      world.wallMap[my + 1][x0] = 0;
-      world.wallMap[my][x1] = 0;
-      world.wallMap[my + 1][x1] = 0;
-    };
-    wing(3, 3, 12, 12, 2);
-    wing(23, 3, 32, 12, 3);
-    wing(3, 23, 12, 32, 5);
-    wing(23, 23, 32, 32, 1);
-    [
-      [15, 15, 2], [20, 15, 8], [15, 20, 8], [20, 20, 2],
-      [17, 9, 6], [18, 26, 6], [9, 17, 4], [26, 18, 4],
-    ].forEach(([x, y, t]) => {
-      world.wallMap[y][x] = t;
-    });
-    world.stations.push(
-      { x: 12.5, y: 9.5, type: 'wep', wepId: 1 },
-      { x: 23.5, y: 9.5, type: 'wep', wepId: 2 },
-      { x: 12.5, y: 26.5, type: 'wep', wepId: 3 },
-      { x: 23.5, y: 26.5, type: 'wep', wepId: 4 },
-      { x: 18, y: 12.5, type: 'shrine' },
-    );
-    [
-      [12.5, 9.5], [23.5, 9.5], [12.5, 26.5], [23.5, 26.5],
-    ].forEach(([x, y]) => {
-      world.wallMap[Math.floor(y)][Math.floor(x)] = 0;
-    });
-  } else if (mode === 'protect') {
+  if (mode === 'protect') {
     for (let i = 11; i <= 24; i++) {
       world.wallMap[11][i] = 3;
       world.wallMap[24][i] = 3;
@@ -197,7 +146,7 @@ export function generateMaps(mode: GameMode): void {
       { x: 21, y: 21, type: 'wep', wepId: 4 },
       { x: 17.5, y: 21.5, type: 'shrine' },
     );
-  } else {
+  } else if (mode === 'escort') {
     for (let x = 1; x < 16; x++) {
       for (let y = 1; y < 8; y++) {
         world.wallMap[y][x] = 2;
@@ -225,19 +174,13 @@ export function generateMaps(mode: GameMode): void {
     );
   }
 
-  extras(mode, W, H);
+  if (mode !== 'survival') extras(mode, W, H);
   const wl = (x: number, y: number, t: number) => {
     if (world.wallMap[y][x] === 0) world.wallMap[y][x] = t;
   };
   let rawProps: [number, number][];
   if (mode === 'survival') {
-    [
-      [13, 17], [13, 18], [22, 17], [22, 18],
-    ].forEach(([x, y], k) => wl(x, y, k % 2 ? 6 : 5));
-    rawProps = [
-      [13.5, 13.5], [22.5, 13.5], [13.5, 22.5], [22.5, 22.5],
-      [7.5, 5], [27.5, 5], [7.5, 30], [27.5, 30],
-    ];
+    rawProps=layArena();
   } else if (mode === 'protect') {
     rawProps = [
       [12.5, 12.5], [23.5, 12.5], [12.5, 23.5], [23.5, 23.5],

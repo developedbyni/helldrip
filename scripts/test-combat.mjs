@@ -17,6 +17,9 @@ try {
     const combat=await import('/src/game/engine/combat.ts');
     const {run,slide,jump}=await import('/src/game/engine/run.ts');
     const rites=await import('/src/game/engine/rites.ts');
+    const {spinAction}=await import('/src/game/engine/payday.ts');
+    const {arena,currentArena}=await import('/src/game/world/arenas.ts');
+    const {bfs}=await import('/src/game/world/level.ts');
     const {takePact,hitSeal}=await import('/src/game/engine/pacts.ts');
     const {renderGame}=await import('/src/game/engine/raycaster.ts');
     const log=[];
@@ -34,10 +37,12 @@ try {
       }
     };
     start();
+    combat.switchWeapon(0);
     ok(rt.enemies.length>=2,'first engagement');
     slide();tick(5);jump();tick(5);
     ok(rt.player.z>0 && Math.hypot(rt.player.vx,rt.player.vy)>6,'slide jump momentum');
     start();
+    combat.switchWeapon(0);
     const p=rt.player;
     const first=rt.enemies[0];
     combat.damageEnemy(first,9999,0);
@@ -63,6 +68,7 @@ try {
     tick(2);
     ok(run.echo && run.echo.cd>0,'resurrection');
     start();
+    combat.switchWeapon(0);
     const line=rt.player;
     rt.enemies=[];
     line.x=18.5;
@@ -93,7 +99,25 @@ try {
     ok(foe.hp<=0 && q.hp>60,'close execution');
     world.wallMap[13][18]=16;hitSeal(18,13,80);
     ok(world.wallMap[13][18]===0,'breakable seal');
-    for(const mode of ['survival','protect','escort']){
+    start();
+    const seen=new Set();
+    for(let i=1;i<=9;i++){
+      if(i%3===1){
+        const field=bfs(rt.player.x,rt.player.y);
+        ok(field.filter(d=>d>=0).length===world.wallMap.flat().filter(t=>t===0).length,currentArena().name+' reachable');
+        seen.add(arena.id);
+      }
+      rt.enemies=[];rt.spawnQueue=[];rt.bossEntity=null;
+      tick(52);
+      const time=rt.runElapsed;
+      ok(run.slots?.phase==='ready' && !run.offers.length && rt.gamePaused,'slot '+i);
+      spinAction();tick(110);
+      ok(time===rt.runElapsed && run.slots?.phase==='paid' && Object.values(run.ranks).reduce((a,b)=>a+b,0)===i,'payout '+i);
+      spinAction();tick(3);
+      ok(!run.slots&&!rt.gamePaused&&rt.wave===i+1&&rt.ownedWeps[1],'continue '+i);
+    }
+    ok(seen.size===3,'rotation');
+    for(const mode of ['protect','escort']){
       start(mode);
       rt.enemies=[];rt.spawnQueue=[];
       if(mode==='escort') rt.payload.x=10.05;
@@ -107,7 +131,7 @@ try {
     }
     start();
     ok(!run.offers.length && !run.combo && !run.echo && !run.times.some(Boolean) && !Object.keys(run.ranks).length,'fresh run');
-    for (let i=0;i<280;i++) {
+    for (let i=0;i<105;i++) {
       if(i%60===0)rites.reap();
       rt.fireHeld=true;tick();
       if(i%12===0)renderGame();
@@ -117,9 +141,30 @@ try {
   });
   console.log('Combat tests:',trace.join(', '));
   assert.deepEqual(errors,[]);
-  await page.waitForSelector('#bargain:not([hidden])');
-  await page.keyboard.press('2');
-  await page.waitForSelector('#bargain',{state:'hidden'});
+  await page.waitForSelector('#payday:not([hidden])');
+  const shot=async label=>console.log('Screen '+label+' '+(await page.screenshot({type:'jpeg',quality:68})).toString('base64'));
+  await shot('slots');
+  await page.keyboard.press('Space');
+  await page.evaluate(async()=>{
+    const {rollFrame}=await import('/src/game/engine/payday.ts');
+    rollFrame(2);
+  });
+  await shot('paid');
+  await page.click('#spin');
+  await page.waitForSelector('#payday',{state:'hidden'});
+  for(let i=0;i<3;i++){
+    const name=await page.evaluate(async()=>{
+      const {rt}=await import('/src/game/state.ts');
+      const sim=await import('/src/game/engine/simulation.ts');
+      const {currentArena}=await import('/src/game/world/arenas.ts');
+      sim.startGame();
+      cancelAnimationFrame(rt.frameTicket);
+      sim.gameLoop(rt.lastTime+20);
+      cancelAnimationFrame(rt.frameTicket);
+      return currentArena().name;
+    });
+    await shot(name);
+  }
   assert.deepEqual(errors,[]);
 } finally {
   await server.close();

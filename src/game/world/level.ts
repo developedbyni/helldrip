@@ -1,6 +1,6 @@
 import { WEAPONS } from '../config';
 import { playSfx } from '../audio/sfx';
-import { fx, lv, rt, world } from '../state';
+import { fx, lv, rt, session, world } from '../state';
 import type { DoorState } from '../types';
 import { showToast } from '../ui/hud';
 
@@ -129,6 +129,23 @@ export function findFreeTile(minD = 6): { x: number; y: number } {
 export function findSpawn(): { x: number; y: number } {
   const W = world.wallMap[0].length;
   const H = world.wallMap.length;
+  if(session.selectedMode==='survival'){
+    const p=rt.player;
+    const field=rt.flowP;
+    let best=null, score=Infinity;
+    for(let i=0;i<42;i++){
+      const angle=p.angle+(i<15?(Math.random()-.5)*1.45:Math.random()*Math.PI*2);
+      const d=5+Math.random()*6;
+      const x=p.x+Math.cos(angle)*d,y=p.y+Math.sin(angle)*d;
+      if(!isWalkable(x,y,.36)||rt.enemies.some(e=>Math.hypot(e.x-x,e.y-y)<1.25))continue;
+      const path=field?.[Math.floor(y)*W+Math.floor(x)]??d;
+      if(path<0 || path>15) continue;
+      const cover=castRay(p.x,p.y,angle).dist<d;
+      const value=path*.65+Math.abs(d-7)+(cover?0:i<15?1:3);
+      if(value<score){ best={x,y};score=value; }
+    }
+    if(best)return best;
+  }
   let best: { x: number; y: number } | null = null;
   for (let i = 0; i < 40; i++) {
     const x = 1.5 + Math.random() * (W - 3);
@@ -219,19 +236,19 @@ export function updateLevelOverlay(dt: number): void {
     if (it.t === 'h') {
       ok = rt.player.hp < rt.player.maxHp;
       rt.player.hp = Math.min(rt.player.maxHp, rt.player.hp + 25);
-      m = 'BLOOD VIAL';
+      m = 'MEDKIT';
     } else if (it.t === 'H') {
       ok = rt.player.hp < rt.player.maxHp;
       rt.player.hp = Math.min(rt.player.maxHp, rt.player.hp + 50);
-      m = 'BLESSED RELIC';
+      m = 'LARGE MEDKIT';
     } else if (it.t === 'a') {
       ok = rt.player.armor < rt.player.maxArmor;
       rt.player.armor = Math.min(rt.player.maxArmor, rt.player.armor + 50);
-      m = 'GILDED WARD';
+      m = 'ARMOR';
       lv.grin = 0.8;
     } else {
       for (let i = 1; i < 5; i++) rt.wepRes[i] += WEAPONS[i].mag;
-      m = 'SOUL SHARDS';
+      m = 'AMMO';
     }
     if (ok) {
       it.got = 1;

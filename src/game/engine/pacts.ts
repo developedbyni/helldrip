@@ -7,20 +7,20 @@ import { isWalkable } from '../world/level';
 import { rocketExplode } from './combat';
 
 const deals: Record<string, [string,string,string,number]> = {
-  skate: ['Quicksilver','Slide twice as often. Load a round from reserve on each slide.','',1],
-  hunger: ['The Hunger','Executions restore 25 more health and reset your class ability.','Lose 15 maximum HP.',1],
-  crown: ['Crown of Thorns','Every Reap throws a returning halo. Stolen halos hit twice as hard.','',1],
-  storm: ['Storm Choir','Reflected shots call lightning on impact.','',1],
-  pair: ['Double Cross','Swap guns within 1.6 seconds of a hit. The next shot deals triple damage.','',1],
-  glass: ['Glass Gospel','Deal 40% more weapon damage per pact.','Take 25% more damage per pact.',3],
-  feast: ['Long Communion','Stolen gifts last 8 seconds longer.','',3],
-  scorch: ['Ash Trail','Sliding leaves a line of fire that burns pursuing angels.','',1],
-  echo: ['Second Voice','Each kill cuts your class cooldown by one second.','',3],
-  vow: ['Blood Tithe','Gain 120 coins now. Kills pay 35% more.','Pay 12 HP now.',3],
-  guard: ['Iron Psalm','Gain 25 maximum armor and fill it.','',4],
-  mercy: ['Mercy','Restore 50 HP and gain 12 maximum health.','',Infinity],
-  fury: ['Red Hand','Fire 15% faster.','',Infinity],
-  haste: ['Sleight of Hand','Reload 20% faster.','',Infinity],
+  skate: ['Fast slide','Slide twice as often. Load a round from reserve on each slide.','',1],
+  hunger: ['Life steal','Executions restore 25 more health and reset your class ability.','Lose 15 maximum HP.',1],
+  crown: ['Boomerang','Every Reap throws a returning halo. Stolen halos hit twice as hard.','',1],
+  storm: ['Lightning rod','Reflected shots call lightning on impact.','',1],
+  pair: ['Quick swap','Swap guns within 1.6 seconds of a hit. The next shot deals triple damage.','',1],
+  glass: ['Glass cannon','Deal 40% more weapon damage per stack.','Take 25% more damage per stack.',3],
+  feast: ['Extra time','Stolen gifts last 8 seconds longer.','',3],
+  scorch: ['Burnout','Sliding leaves a line of fire that burns pursuing angels.','',1],
+  echo: ['Cooldown cut','Each kill cuts your class cooldown by one second.','',3],
+  vow: ['Blood money','Gain 120 coins now. Kills pay 35% more.','Pay 12 HP now.',3],
+  guard: ['Heavy armor','Gain 25 maximum armor and fill it.','',4],
+  mercy: ['First aid','Restore 50 HP and gain 12 maximum health.','',Infinity],
+  fury: ['Rapid fire','Fire 15% faster.','',Infinity],
+  haste: ['Fast reload','Reload 20% faster.','',Infinity],
 };
 export const choosing = () => run.offers.length > 0;
 export function openPact(): void {
@@ -71,7 +71,7 @@ export function takePact(i: number): void {
   rt.lastTime=performance.now();
   if (session.selectedMode!=='escort') rt.waveTimer=5.1;
   syncGameplay();
-  showToast(deals[id][0].toUpperCase()+'  /  PACT SEALED');
+  showToast(deals[id][0].toUpperCase()+'  /  EQUIPPED');
   if (!settings.touchMode && navigator.userActivation?.isActive) {
     try { byId('gameCanvas')?.requestPointerLock?.()?.catch?.(()=>{}); } catch { /* Drag aim remains available. */ }
   }
@@ -83,6 +83,7 @@ export function pactList(): string {
 
 // Breakable seal blocks occupy ordinary floor, never gates, spawns or objectives.
 export function laySeals(stage: number): void {
+  if(session.selectedMode==='survival')return;
   const escort=session.selectedMode==='escort';
   const points=escort ? [[8,12],[13,15],[19,12],[24,16],[31,12],[36,15],[39,12]] :
     [[14,17],[21,18],[16,21],[19,14],[14,20],[21,15],[18,23],[16,13]];

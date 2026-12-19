@@ -1,4 +1,4 @@
-import { run, rank, active, jump, callout } from './run';
+import { run, rank, active, jump, callout, burst } from './run';
 import { fallen } from './rites';
 import { hitSeal } from './pacts';
 import { syncGameplay } from '../platform';
@@ -7,7 +7,7 @@ import { stopMusic } from '../audio/music';
 import { playSfx, playSplat } from '../audio/sfx';
 import { drawHudPortrait } from '../art/roster';
 import { angelSpr, spawnBloodSpray } from '../art/sprites';
-import { fx, lv, rt, session } from '../state';
+import { fx, lv, rt, session, world } from '../state';
 import type { DeathDrop, EnemyEntity, SkillMods } from '../types';
 import { byId, fmtRunTime, modeTitle, runProgressLabel, showBanner, showToast, updateHud, updateWepPills } from '../ui/hud';
 import { castRay, isWalkable, lookAtTile, openDoor } from '../world/level';
@@ -315,6 +315,28 @@ export function fireWeapon(): void {
   }
 
   const camZ = 0.5 + rt.player.z + rt.player.fz - run.lift;
+  // A submerged hit or a shot aimed down into a channel grounds the whole discharge.
+  if(session.selectedMode==='survival' && run.shock<=0){
+    const player=rt.player;
+    const floorDist=player.pitch<-.03?camZ/(-player.pitch*.65):Infinity;
+    const maxD=Math.min(w.range,castRay(player.x,player.y,player.angle).dist);
+    const wet=(x:number,y:number)=>world.floorMap[Math.floor(y)]?.[Math.floor(x)]===5;
+    let d=floorDist;
+    for (const e of rt.enemies){
+      const dx=e.x-player.x,dy=e.y-player.y;
+      const along=dx*Math.cos(player.angle)+dy*Math.sin(player.angle);
+      if(along>0&&along<d && wet(e.x,e.y) && Math.abs(dx*Math.sin(player.angle)-dy*Math.cos(player.angle))<.58)d=along;
+    }
+    const x=player.x+d*Math.cos(player.angle),y=player.y+d*Math.sin(player.angle);
+    if(d<maxD&&wet(x,y)){
+      run.shock=1.1;
+      burst({x,y},'#75fff1');playSfx('thunder');callout('SHORT CIRCUIT');
+      for(const e of rt.enemies.slice())if(wet(e.x,e.y)&&Math.hypot(e.x-x,e.y-y)<11){
+        run.bolts.push({x:e.x,y:e.y,t:-.01,r:.5,holy:false});
+        damageEnemy(e,92,player.angle);
+      }
+    }
+  }
   for (let p = 0; p < w.pellets; p++) {
     const ang = rt.player.angle + (Math.random() - 0.5) * w.spread;
     const ray = castRay(rt.player.x, rt.player.y, ang);

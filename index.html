@@ -36,7 +36,7 @@
   <div class="sleeve-spread">
     <div class="sleeve-title">
       <h1 aria-label="HELLDRIP"><canvas id="titleWord" width="210" height="52" aria-hidden="true"></canvas></h1>
-      <p>Kill an angel. Steal its gifts.</p>
+      <p>Court  /  Freight  /  Sluice</p>
     </div>
 
     <section class="loadout-panel" aria-label="Mission setup">
@@ -49,7 +49,7 @@
         <div id="pane-mode">
           <button type="button" class="mission-choice" aria-pressed="true" data-mode="survival">
             <canvas data-glyph="skull" width="25" height="25" aria-hidden="true"></canvas>
-            <span><strong>Survival</strong><small>Survive the courtyard. Make a pact each wave.</small></span>
+            <span><strong>Survival</strong><small>Three maps. Spin after every wave.</small></span>
             <i aria-hidden="true"></i>
           </button>
           <button type="button" class="mission-choice" aria-pressed="false" data-mode="protect">
@@ -149,9 +149,17 @@
     <div id="combatLine"></div><div id="gifts"></div>
     <div id="chainLine"></div><div id="omen"></div><div id="strikeCue"></div>
   </div>
+  <div id="payday" role="dialog" aria-modal="true" aria-label="Free spin" hidden>
+    <div id="cab">
+      <canvas id="machine" width="400" height="266" aria-hidden="true"></canvas>
+      <button id="pull" type="button" aria-label="Pull the lever"></button>
+      <button id="spin" type="button">Spin</button>
+      <div id="winnings" aria-live="polite"></div>
+    </div>
+  </div>
   <div id="bargain" role="dialog" aria-modal="true" aria-labelledby="dealTitle" hidden>
-    <section><small id="dealStage"></small><h2 id="dealTitle">Choose a pact</h2>
-    <div id="offers"></div><p>Lasts until death. Pick one to continue.</p></section>
+    <section><small id="dealStage"></small><h2 id="dealTitle">Upgrades</h2>
+    <div id="offers"></div><p>Pick one for this run.</p></section>
   </div>
   <div id="rewardMachine" hidden aria-live="polite"></div>
   <button type="button" id="mapKey">[M] MAP</button>

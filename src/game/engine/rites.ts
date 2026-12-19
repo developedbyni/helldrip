@@ -1,4 +1,4 @@
-import { rt, fx, settings, world } from '../state';
+import { rt, fx, settings, world, session } from '../state';
 import { playSfx } from '../audio/sfx';
 import { castRay, isWalkable } from '../world/level';
 import { showToast, byId } from '../ui/hud';
@@ -26,6 +26,13 @@ function aimed(): EnemyEntity | undefined {
 }
 export function fallen(e:EnemyEntity): void {
   if (!rt.gameRunning) return;
+  if(e===run.marked&&run.deadline>0) {
+    run.marked=null;run.deadline=0;
+    rt.player.coins+=80;
+    burst(e,'#ffd250',26);
+    playSfx('slotPayout');
+    showToast('BOUNTY  +80 COINS');
+  }
   run.combo=run.chain>0?run.combo+1:1;
   run.chain=3.6;
   run.longest=Math.max(run.longest,run.combo);
@@ -63,7 +70,7 @@ export function bloodPrice(): void {
   rt.wepMag[rt.curWep]=getMaxMag(rt.curWep);
   rt.reloadTimer=0;
   playSfx('boss');
-  callout('BLASPHEMY  /  DOUBLE DAMAGE');
+  callout('FURY  /  DOUBLE DAMAGE');
 }
 
 function mark(target:Point,holy:boolean,delay:number): void {
@@ -96,7 +103,7 @@ export function reap():void {
   const warning=run.bolts.find(b=>b.holy && b.t>0 && distance(b,p)<2.3);
   if(warning && target) {
     warning.x=target.x; warning.y=target.y; warning.holy=false; warning.r=2.7;
-    callout('JUDGMENT REVERSED');
+    callout('SENT BACK');
   } else if(active(4) && target) mark(target,false,0.22);
   if (!foe && !active(1) && !rank('crown')) {
     for(const e of rt.enemies.slice()) {
@@ -187,8 +194,8 @@ export function eventTick(dt:number):void {
     run.event=run.lastEvent=events[Math.floor(Math.random()*events.length)];
     run.eventTime=8;
     run.thunder=0;
-    showToast(run.event==='Thunderhead'?'THUNDERHEAD  /  Dodge or Reap the strike':
-      run.event==='Harvest'?'HARVEST  /  Every angel drops a gift':'CROSSFIRE  /  Aggressive flanks');
+    showToast(run.event==='Thunderhead'?'LIGHTNING  /  Dodge or parry':
+      run.event==='Harvest'?'FREE FOR ALL  /  Every kill drops a power-up':'AMBUSH  /  Watch your back');
   }
   if (run.event==='Thunderhead' && rt.enemies.length && (run.thunder-=dt)<=0) {
     run.thunder=2.6;
@@ -210,7 +217,9 @@ export function eventTick(dt:number):void {
 
 export function tickRites(dt:number):void {
   const p=rt.player;
-  for(const key of ['chain','swing','reap','swap','confirm','feedback','blood'] as const) {
+  run.deadline=Math.max(0,run.deadline-dt);
+  if(!run.deadline)run.marked=null;
+  for(const key of ['shock','chain','swing','reap','swap','confirm','feedback','blood'] as const) {
     run[key]=Math.max(0,run[key]-dt);
   }
   if (!run.chain) run.combo=0;
@@ -255,7 +264,11 @@ export function tickRites(dt:number):void {
   const key=settings.touchMode?'REAP':'RMB';
   write('strikeCue',warn?'MOVE  /  '+key+' TO REDIRECT':exec?key+'  EXECUTE':run.feedback>0?run.flash:'');
   write('chainLine',run.combo>1?run.combo+' KILLS  ×  '+run.chain.toFixed(1)+'s':'');
-  write('omen',run.eventTime>0?run.event.toUpperCase()+'  '+Math.ceil(run.eventTime):'');
+  const last=session.selectedMode==='survival' && !rt.spawnQueue.length && rt.enemies.length===1 ?rt.enemies[0]:null;
+  const aim=run.marked||last;
+  const angle=aim?wrap(bearing(p,aim)-p.angle):0;
+  const arrow=Math.abs(angle)<.45?'↑':Math.abs(angle)>2.6?'↓':angle<0?'←':'→';
+  write('omen',run.marked?arrow+'  BOUNTY  '+Math.ceil(run.deadline)+'s':last?arrow+'  LAST ONE':run.eventTime>0?({Harvest:'FREE FOR ALL',Crossfire:'AMBUSH',Thunderhead:'LIGHTNING'}[run.event]||'')+'  '+Math.ceil(run.eventTime):'');
   write('gifts',gifts.map((name,i)=>active(i)?(i===5&&!settings.touchMode?'[X] ':'')+name+' '+Math.ceil(run.times[i]):'').filter(Boolean).join('   /   '));
   write('combatLine',run.blood>0?'FURY  '+run.blood.toFixed(1)+'s   ×2 DMG':(settings.touchMode?'':'[C] ')+(run.slideCd>0?run.slideCd.toFixed(1):'SLIDE')+'   '+(settings.touchMode?'':'[RMB] ')+(run.reap>0?run.reap.toFixed(1):active(1)||rank('crown')?'HALO':'REAP'));
   const blood=byId('tBlood');

@@ -4,7 +4,7 @@ import { playSfx } from '../audio/sfx';
 import type { EnemyEntity } from '../types';
 
 export type Point = { x: number; y: number };
-export const gifts = ['Stolen Wings', 'Broken Halo', 'Corrupted Grace', 'False Resurrection', 'Divine Judgment', 'Blasphemy'];
+export const gifts = ['Double jump', 'Boomerang', 'Ammo on hit', 'Backup', 'Lightning', 'Fury'];
 export const giftTips = ['Jump again in the air', 'Reap throws a returning blade', 'Damage refills your gun', 'A fallen angel fights for you', 'Reap calls lightning', 'Press X to trade 8 HP for fury'];
 export type Drop = Point & { gift: number; life: number; source: EnemyEntity };
 export type Bolt = Point & { t: number; holy: boolean; r: number };
@@ -14,8 +14,19 @@ export const distance = (a: Point, b: Point) => Math.hypot(b.x-a.x,b.y-a.y);
 export const bearing = (a: Point, b: Point) => Math.atan2(b.y-a.y,b.x-a.x);
 export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
+export interface SlotState {
+  phase:'ready'|'spin'|'paid';
+  face:number[];
+  time:number;
+  stops:number;
+  tick:number;
+  title:string;
+  detail:string;
+  match:number;
+}
 function freshRun() {
   return {
+    slots:null as SlotState|null, shock:0, marked:null as EnemyEntity|null, deadline:0, pursuit:0,
     slide: 0, slideCd: 0, lift: 0, hop: 0, queue: 0, airJump: true,
     reap: 0, swing: 0, confirm: 0, combo: 0, longest: 0, chain: 0, flash: '', feedback: 0,
     lastGun: -1, swap: 0, blood: 0, nextEvent: 10, lastEvent: '', event: '', eventTime: 0, thunder: 0,
@@ -28,6 +39,7 @@ function freshRun() {
 export const run = freshRun();
 export function resetRun(): void {
   Object.assign(run, freshRun());
+  document.getElementById('payday')?.setAttribute('hidden','');
   document.getElementById('bargain')?.setAttribute('hidden','');
   for (const id of ['combatLine','chainLine','omen','gifts','strikeCue']) {
     const node = document.getElementById(id);

@@ -75,6 +75,13 @@ export function paintWorld(g:Ink,w:number,h:number,eye:number,horizon:number,fov
   }
   for(const e of rt.enemies) {
     const q=project(e,e.z+e.sz*1.05);
+    if(q && run.marked===e){
+      const x=q.x-6, y=Math.max(10,q.y-19);
+      g.fillStyle='#24101a';g.fillRect(x-2,y-2,16,16);
+      g.fillStyle='#ffcb48';g.fillRect(x,y,12,9);g.fillRect(x+2,y+8,8,4);
+      g.fillStyle='#160b14';g.fillRect(x+2,y+3,3,4);g.fillRect(x+7,y+3,3,4);
+      g.fillRect(x+5,y+9,2,4);
+    }
     if(q && e.hp<=e.maxHp*(e.type==='boss'?0.12:0.42)) {
       const y=q.y+Math.sin(time*8)*2;
       line({x:q.x-5,y:y-5},{x:q.x,y},'#ffc770',2);
