@@ -35,7 +35,7 @@ async function check(mode, width, height, device) {
   await page.setContent('<style>body{margin:0}</style><iframe style="border:0" sandbox="allow-scripts allow-same-origin allow-pointer-lock" width="' +
     width + '" height="' + height + '" src="' + url + '"></iframe>');
   const frame = page.frames()[1];
-  await frame.waitForSelector('#classGrid .class-pick');
+  await frame.waitForSelector('#classGrid .class-pick', { state: 'attached' });
   if (device) {
     await frame.waitForFunction(() => window.mute !== undefined);
     assert.deepEqual(await frame.evaluate(() => calls), ['init']);
