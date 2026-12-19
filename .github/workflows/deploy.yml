@@ -24,6 +24,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Render the new mixes
+        run: |
+          npm install --no-save --ignore-scripts @ffmpeg-installer/linux-x64@4.1.0
+          FFMPEG="$PWD/node_modules/@ffmpeg-installer/linux-x64/ffmpeg" node scripts/score.mjs
       - run: npm run build
       - run: npm run build:crazygames
       - name: Test CrazyGames in Chrome with a simulated portal

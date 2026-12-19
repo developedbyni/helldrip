@@ -66,7 +66,7 @@ export const WEAPONS: WeaponConfig[] = [
   { id: 4, name: 'DEVASTATOR', short: 'DEV', cost: 650, ammoCost: 130, dmg: 155, rate: 0.95, spread: 0.01, pellets: 1, mag: 4, relTime: 1.85, range: 26, sfx: 'rocket', col: '#f0463c', proj: true, kick: 0.08 },
 ];
 
-export const TRACK_NAMES = ['AUTO', 'BLOOD RITUAL', 'HELLFIRE RIDE', 'FALLEN CHOIR', 'DOOM MARCH'] as const;
+export const TRACK_NAMES = ['AUTO', 'KICKBACK', 'FREIGHT', 'AFTER HOURS', 'REDLINE'] as const;
 
 export const TRACK_FILES = [
   'title-theme.mp3',
@@ -76,7 +76,7 @@ export const TRACK_FILES = [
   'doom-march.mp3',
 ] as const;
 
-export const TRACK_SAMPLES = [1245176, 641455, 549818, 592112, 784000] as const;
+export const TRACK_SAMPLES = [3681391, 2319781, 2065171, 2688000, 1946483] as const;
 
 export const CPS: CheckpointDef[] = [
   { x: 10, n: 'BRIDGE ENTRANCE' },
