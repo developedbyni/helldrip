@@ -1,3 +1,6 @@
+import { choosing, takePact } from '../engine/pacts';
+import { reap, bloodPrice } from '../engine/rites';
+import { slide } from '../engine/run';
 import { syncControls } from '../platform';
 import {
   fireWeapon,
@@ -30,6 +33,10 @@ export function bindInputEvents(): void {
 
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (choosing()) {
+      if (/^Digit[123]$/.test(e.code) && !e.repeat) { e.preventDefault(); takePact(Number(e.code.slice(-1))-1); }
+      return;
+    }
 
     if (
       e.key === 'Enter' &&
@@ -84,6 +91,9 @@ export function bindInputEvents(): void {
       triggerInteract();
       return;
     }
+    if(!e.repeat && e.code==='KeyC') slide();
+    if(!e.repeat && e.code==='KeyV') reap();
+    if(!e.repeat && e.code==='KeyX') bloodPrice();
     if (e.code === 'Digit1') switchWeapon(0);
     if (e.code === 'Digit2') switchWeapon(1);
     if (e.code === 'Digit3') switchWeapon(2);
@@ -102,6 +112,7 @@ export function bindInputEvents(): void {
 
   gameCanvas.addEventListener('mousedown', (e) => {
     if (!rt.gameRunning || rt.gamePaused || rt.deathSeq.active) return;
+    if (e.button===2) { e.preventDefault(); reap(); return; }
     if (e.button === 0) {
       rt.fireHeld = true;
       rt.isDragLook = true;
@@ -119,7 +130,8 @@ export function bindInputEvents(): void {
     }
   });
 
-  window.addEventListener('mouseup', () => {
+  window.addEventListener('mouseup', (e) => {
+    if(e.button!==0) return;
     rt.fireHeld = false;
     rt.isDragLook = false;
   });
@@ -274,6 +286,9 @@ export function bindInputEvents(): void {
     }
   });
 
+  byId('tSlide')?.addEventListener('touchstart', e=>{e.preventDefault();slide();});
+  byId('tReap')?.addEventListener('touchstart', e=>{e.preventDefault();reap();});
+  byId('tBlood')?.addEventListener('touchstart', e=>{e.preventDefault();bloodPrice();});
   byId('tJump')?.addEventListener('touchstart', (e) => {
     e.preventDefault();
     triggerJump();

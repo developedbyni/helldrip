@@ -1,3 +1,5 @@
+import { paintWorld, paintImpact } from '../art/rites';
+import { run } from './run';
 import { CPS, D_DATA, WEAPONS } from '../config';
 import { drawHudPortrait } from '../art/roster';
 import {
@@ -123,7 +125,7 @@ export function renderGame(): void {
   const H = gameCanvas.height;
   const effPitch = rt.player.pitch + (rt.deathSeq.active ? 0 : rt.recoilPitch);
   const horizon = Math.floor(H * 0.5 + effPitch * H * 0.65);
-  const camZ = 0.5 + rt.player.z + (rt.player.fz || 0);
+  const camZ = 0.5 + rt.player.z + (rt.player.fz || 0) - run.lift;
   const fov = ((settings.fovDeg || 60) * Math.PI) / 180 + (rt.player.dashTime > 0 ? 0.14 : 0) + (rt.player.fovK || 0);
   const dirX = Math.cos(rt.player.angle);
   const dirY = Math.sin(rt.player.angle);
@@ -329,7 +331,7 @@ export function renderGame(): void {
       drawItemSprite(gCtx, it.t, s.x, scrX, scrY, sc, nowS);
     } else if (s.k === 'e') {
       const e = s.ref as EnemyEntity;
-      const f = e.pain > 0 ? 2 : e.windup > 0 ? 1 : 0;
+      const f = e.pain > 0 ? 2 : e.windup > 0 || (e.chargeTime ?? 0)>0 ? 1 : 0;
       const sh = Math.floor(sc * e.sz);
       const sw = Math.floor(sh * 0.8);
       drawEnemySprite(gCtx, e, f, scrX, scrY, sw, sh);
@@ -365,8 +367,14 @@ export function renderGame(): void {
     } else if (s.k === 'pr') {
       const pr = s.ref as ProjectileEntity;
       const r = Math.max(3, Math.floor(sc * 0.12));
-      gCtx.fillStyle = pr.col || '#eab973';
-      gCtx.fillRect(scrX - r, scrY - r, r * 2, r * 2);
+      const glow=pr.col || '#eab973';
+      gCtx.save();
+      gCtx.translate(scrX,scrY);
+      gCtx.rotate(nowS*1.5);
+      gCtx.fillStyle=glow+'44';gCtx.fillRect(-1.35*r,-1.35*r,2.7*r,2.7*r);
+      gCtx.fillStyle=glow;gCtx.fillRect(-r,-r,r*2,r*2);
+      gCtx.fillStyle='#fff9c8';gCtx.fillRect(-r/3,-r,2*r/3,2*r);gCtx.fillRect(-r,-r/3,r*2,2*r/3);
+      gCtx.restore();
     } else if (s.k === 'py') {
       const py = s.ref as PylonEntity;
       const g = gCtx;
@@ -444,6 +452,7 @@ export function renderGame(): void {
     }
   }
 
+  paintWorld(gCtx,W,H,camZ,horizon,fov,zBuf);
   const spd = Math.hypot(rt.player.vx, rt.player.vy);
   const bobX = spd > 0.3 ? Math.floor(Math.sin(performance.now() * 0.009) * 5) : 0;
   const bobY = spd > 0.3 ? Math.floor(Math.abs(Math.cos(performance.now() * 0.009)) * 5) : 0;
@@ -461,7 +470,7 @@ export function renderGame(): void {
       W,
       H - Math.round(H * 0.165),
       relY + Math.round(rt.swayY * 0.55),
-      relTilt,
+      relTilt - run.lift*1.45 + run.swing*0.85,
       bobX + Math.round(rt.swayX * 0.65),
       bobY,
     );
@@ -486,6 +495,7 @@ export function renderGame(): void {
       gCtx.fillStyle = `rgba(215,28,38,${rt.dmgFlash * 1.15})`;
       gCtx.fillRect(0, 0, W, H);
     }
+    paintImpact(gCtx,W,H);
     renderRadar();
     drawHudPortrait(document.getElementById('hudPortraitCanvas') as HTMLCanvasElement | null, rt.portraitReact, rt.portraitLook);
     renderDoomStbar();

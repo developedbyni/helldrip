@@ -16,7 +16,7 @@ export function isWalkable(x: number, y: number, r = 0.26): boolean {
     const Y = Math.floor(y + b);
     const t = world.wallMap[Y]?.[X];
     if (t !== 0) {
-      if (t !== undefined && t >= 9 && t !== 13 && t !== 15 && world.dO[Y * W + X] > 0.7) continue;
+      if (t !== undefined && t >= 9 && t !== 13 && t !== 15 && t !== 16 && world.dO[Y * W + X] > 0.7) continue;
       return false;
     }
   }
@@ -254,7 +254,7 @@ export function updateLevelOverlay(dt: number): void {
 
   const l = lookAtTile();
   const ip = document.getElementById('interactPrompt');
-  if (ip && l.d < 1.8 && l.t !== undefined && l.t >= 9 && l.t !== 13 && l.t !== 15) {
+  if (ip && l.d < 1.8 && l.t !== undefined && l.t >= 9 && l.t !== 13 && l.t !== 15 && l.t !== 16) {
     ip.textContent = '[E] OPEN GATE';
     ip.style.display = 'block';
   }

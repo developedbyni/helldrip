@@ -45,6 +45,8 @@ async function check(mode, width, height, device) {
     await frame.waitForFunction(() => window.mute !== undefined);
     assert.deepEqual(await frame.evaluate(() => calls), ['init']);
   }
+  const shot=async label=>console.log('Screen '+label+' '+(await page.screenshot({type:'jpeg',quality:67})).toString('base64'));
+  if(device==='desktop') await shot('menu'+width);
   const play = frame.locator('#deployBtn');
   const box = await play.boundingBox();
   assert(box && box.y >= 0 && box.y + box.height <= height + 1, 'Play outside iframe: ' + JSON.stringify(box));
@@ -63,7 +65,10 @@ async function check(mode, width, height, device) {
     assert.equal(await frame.evaluate(() => window.output?.gain.value), 1);
     assert.deepEqual(await frame.evaluate(() => calls), ['init', 'play']);
   }
+  if(device) await shot('run'+width);
   if (device === 'mobile') {
+    await frame.tap('#tReap');
+    await frame.tap('#tSlide');
     await frame.tap('#tFire');
     await frame.tap('#pauseHudBtn');
   } else {

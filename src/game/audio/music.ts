@@ -1,3 +1,4 @@
+import { run } from '../engine/run';
 import { TRACK_FILES, TRACK_NAMES, TRACK_SAMPLES } from '../config';
 import { rt, session, settings } from '../state';
 import type { MusicSession } from '../types';
@@ -56,7 +57,8 @@ function retire(voice: MusicSession['voice']): void {
 function gainFor(kind: 'menu' | 'combat'): number {
   const volume = Math.max(0, Math.min(1, settings.musVol));
   if (kind === 'combat' && (!rt.gameRunning || rt.gamePaused)) return 0;
-  return volume * (kind === 'menu' ? 0.64 : 0.47);
+  const intensity=Math.min(1,run.combo*0.14+rt.enemies.length*0.045+(rt.bossEntity?0.55:0));
+  return volume * (kind === 'menu' ? 0.64 : 0.37+intensity*0.26);
 }
 
 function selectTrack(sess: MusicSession, index: number): void {
@@ -85,14 +87,28 @@ function selectTrack(sess: MusicSession, index: number): void {
       source.loop = true;
       source.loopStart = trim;
       source.loopEnd = Math.min(buffer.duration, trim + desired);
-      source.connect(gain);
+      if(sess.kind==='combat') {
+        const filter=ctx.createBiquadFilter();
+        filter.type='lowpass';
+        filter.Q.value=0.25;
+        filter.frequency.value=16500;
+        source.connect(filter);
+        filter.connect(gain);
+        const shape=()=>{
+          if (sess.voice?.source!==source || !sessions.has('combat')) return;
+          const cutoff=rt.gamePaused?650:rt.bossEntity||run.combo>=3?18000:rt.enemies.length?9200:3200;
+          filter.frequency.setTargetAtTime(cutoff,ctx.currentTime,0.25);
+        };
+        const timer=setInterval(shape,200);
+        source.onended=()=>{clearInterval(timer);filter.disconnect();};
+      } else source.connect(gain);
       gain.connect(audioOutput(ctx));
       gain.gain.setValueAtTime(0, now);
       gain.gain.setTargetAtTime(gainFor(sess.kind), now, 0.032);
-      source.onended = () => {
+      source.addEventListener('ended', () => {
         source.disconnect();
         gain.disconnect();
-      };
+      });
       source.start(now, trim);
       retire(sess.voice);
       sess.voice = { source, gain };

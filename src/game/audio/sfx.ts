@@ -401,7 +401,24 @@ function playSynthSfx(type: string): void {
     nz('bandpass', f * 2.6, d, g, del, 2.2);
   };
 
-  if (type === 'ui') {
+  if (type === 'parry' || type === 'bells') {
+    const root=type==='parry'?740:440;
+    [1,1.5,2.01,2.99].forEach((ratio,i)=>tone('sine',root*ratio,root*ratio*0.994,0.42-i*0.06,0.16/(1+i*0.4),i*0.024,true));
+    clk(1450,0.035,0.34);
+  } else if (type==='slide' || type==='sweep' || type==='wings') {
+    const sweep=type==='sweep';
+    nz('bandpass',sweep?2100:840,sweep?0.25:0.43,0.48,0,0.86,sweep?260:110);
+    tone('triangle',sweep?405:118,46,0.19,0.22);
+    if(type==='wings') tone('sine',413,1652,0.36,0.15,0.04,true);
+  } else if(type==='warning') {
+    tone('triangle',390,680,0.16,0.22);
+    tone('triangle',480,790,0.19,0.23,0.14);
+  } else if(type==='thunder'||type==='finish') {
+    const thunder=type==='thunder';
+    nz('lowpass',thunder?3900:1650,thunder?0.65:0.33,0.78,0,1.4,110);
+    tone('sine',155,26,0.35,0.6);
+    tone('triangle',210,41,0.19,0.25,0.06);
+  } else if (type === 'ui') {
     clk(920, 0.032, 0.22);
   } else if (type === 'coin') {
     clk(2400, 0.032, 0.22);

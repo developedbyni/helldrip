@@ -1,3 +1,5 @@
+import { pactList } from '../engine/pacts';
+import { run } from '../engine/run';
 import { syncGameplay, toggleTouchMode } from '../platform';
 import { CLASSES } from '../config';
 import { changeMusicVolume, cycleTrack, menuMusicStart, stopMusic } from '../audio/music';
@@ -57,6 +59,7 @@ export function syncPauseModalMode(inGame: boolean): void {
       const el = byId(id);
       if (el) el.textContent = text;
     };
+    setText('pactList', 'Best chain ×'+run.longest+(pactList()?'   /   '+pactList():''));
     setText('pStatMode', modeTitle(session.selectedMode).toUpperCase());
     setText('pStatWave', runProgressLabel());
     setText('pStatKills', String(rt.player.kills || 0));

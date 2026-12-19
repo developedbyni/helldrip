@@ -1,3 +1,6 @@
+import { run, move, resetRun } from './run';
+import { tickRites, counterStrike } from './rites';
+import { openPact, laySeals, hitSeal } from './pacts';
 import { onCrazyGames, syncControls, syncGameplay } from '../platform';
 import { BOSS_VARIANTS, CPS, DIFFS, RES_LIST, WEAPONS } from '../config';
 import { autoTrack, menuMusicStop, setTrack, startMusic } from '../audio/music';
@@ -50,6 +53,7 @@ export function spawnAngel(type: EnemyType, pos?: { x: number; y: number }): voi
   const st = statsMap[type];
   const e: EnemyEntity = {
     type,
+    wing: run.serial++ % 2 ? -1 : 1,
     x: p.x,
     y: p.y,
     hp: st.hp * df.eHp * ws,
@@ -103,6 +107,7 @@ export function spawnAngel(type: EnemyType, pos?: { x: number; y: number }): voi
 
 export function startWave(w: number): void {
   rt.wave = w;
+  laySeals(w);
   showBanner(`WAVE ${w} STARTED`);
   if (session.gm) setTrack(autoTrack());
   const df = DIFFS[session.selectedDiff];
@@ -120,6 +125,24 @@ export function startWave(w: number): void {
             ? 'lancer'
             : 'cherub',
     );
+  }
+  if(w===1) {
+    // Let players see the first threat and learn to return its shot.
+    const p=rt.player;
+    const a=session.selectedMode==='protect'? Math.PI/2 : -Math.PI*0.46;
+    p.angle=a;
+    for(const [j,offset] of [0,-0.26,0.31].entries()) {
+      const d=j===0?5.3:4.15;
+      const x=p.x+Math.cos(a+offset)*d, y=p.y+Math.sin(a+offset)*d;
+      if(isWalkable(x,y,0.3) && castRay(p.x,p.y,a+offset).dist>d) {
+        rt.spawnQueue.shift();
+        spawnAngel(j===0?'ophanim':'cherub',{x,y});
+      }
+    }
+    rt.spawnTimer=1.4;
+  } else {
+    rt.spawnQueue[0]='lancer';
+    rt.spawnQueue[1]=Math.random()<0.5?'ophanim':'inquisitor';
   }
   if (w % 4 === 0) rt.spawnQueue.push('boss');
   if (session.selectedMode === 'survival' && w % 3 === 0 && w % 4 !== 0) {
@@ -186,6 +209,13 @@ function stepEnemy(e: EnemyEntity, dx: number, dy: number, dist: number, dt: num
       ux = tx / l;
       uy = ty / l;
     }
+  }
+  // Paired hunters peel away from the pack on opposite sides.
+  if ((e.type==='cherub' || e.type==='lancer') && dist>2.3 && dist<10 &&
+      castRay(e.x,e.y,Math.atan2(dy,dx)).dist>=dist) {
+    const lead=(e.wing??1)*(run.event==='Crossfire'?1.45:0.72);
+    ux-=dy/dist*lead;
+    uy+=dx/dist*lead;
   }
   for (const o of rt.enemies) {
     if (o === e) continue;
@@ -297,14 +327,8 @@ export function updateGame(dt: number): void {
     }
   }
 
-  if (rt.player.z > 0 || rt.player.vz !== 0) {
-    rt.player.z += rt.player.vz * dt;
-    rt.player.vz -= 9.5 * dt;
-    if (rt.player.z <= 0) {
-      rt.player.z = 0;
-      rt.player.vz = 0;
-    }
-  }
+  tickRites(dt);
+  if (!rt.gameRunning) return;
   if (rt.fireHeld) fireWeapon();
 
   if (rt.keys['ArrowLeft']) rt.player.angle -= 2.2 * dt;
@@ -312,28 +336,8 @@ export function updateGame(dt: number): void {
   if (rt.keys['ArrowUp']) rt.player.pitch = Math.min(0.85, rt.player.pitch + 1.4 * dt);
   if (rt.keys['ArrowDown']) rt.player.pitch = Math.max(-0.85, rt.player.pitch - 1.4 * dt);
 
-  const baseSpd = (rt.player.dashTime > 0 ? 7.8 : rt.keys['ShiftLeft'] || rt.joySprint ? 4.35 : 3.15) * mods.spd;
-  let fwd = 0;
-  let str = 0;
-  if (rt.keys['KeyW']) fwd += 1;
-  if (rt.keys['KeyS']) fwd -= 1;
-  if (rt.keys['KeyD']) str += 1;
-  if (rt.keys['KeyA']) str -= 1;
-  fwd -= rt.joyVec.y;
-  str += rt.joyVec.x;
-
-  let tx = Math.cos(rt.player.angle) * fwd + Math.cos(rt.player.angle + Math.PI / 2) * str;
-  let ty = Math.sin(rt.player.angle) * fwd + Math.sin(rt.player.angle + Math.PI / 2) * str;
-  const tLen = Math.hypot(tx, ty);
-  if (tLen > 0) {
-    tx = (tx / tLen) * baseSpd;
-    ty = (ty / tLen) * baseSpd;
-  }
-  const grounded = rt.player.z <= 0.01;
-  const accel = grounded ? (tLen > 0 ? 16 : 12) : tLen > 0 ? 5 : 1.2;
-  rt.player.vx += (tx - rt.player.vx) * Math.min(1, accel * dt);
-  rt.player.vy += (ty - rt.player.vy) * Math.min(1, accel * dt);
-
+  move(dt,mods.spd);
+  const grounded=rt.player.z<=0.01;
   const nx = rt.player.x + rt.player.vx * dt;
   const ny = rt.player.y + rt.player.vy * dt;
   if (isWalkable(nx, rt.player.y)) rt.player.x = nx;
@@ -345,7 +349,7 @@ export function updateGame(dt: number): void {
   rt.player.bobT = (rt.player.bobT || 0) + dt * spNow * 2.6;
   rt.player.bob = grounded ? Math.sin(rt.player.bobT) * Math.min(1, spNow / 3) * 0.014 : (rt.player.bob || 0) * 0.9;
   rt.player.fovK =
-    (rt.player.fovK || 0) + (((rt.keys['ShiftLeft'] || rt.joySprint) && spNow > 2 ? 0.07 : 0) - (rt.player.fovK || 0)) * Math.min(1, 8 * dt);
+    (rt.player.fovK || 0) + (Math.min(0.17,Math.max(0,spNow-3.85)*0.036) - (rt.player.fovK || 0)) * Math.min(1, 8 * dt);
 
   for (let i = rt.pickups.length - 1; i >= 0; i--) {
     const pk = rt.pickups[i];
@@ -448,6 +452,45 @@ export function updateGame(dt: number): void {
     const dy = targetY - e.y;
     const dist = Math.hypot(dx, dy);
     const canSee = dist < e.range + 1 && castRay(e.x, e.y, Math.atan2(dy, dx)).dist + 0.05 >= dist;
+    const lane=dist<12 && castRay(e.x,e.y,Math.atan2(dy,dx)).dist>=dist;
+    const ranged=e.type==='inquisitor'||e.type==='ophanim';
+    if(e.type==='lancer' && lane && e.cd<=0 && e.windup<=0 && dist>2.2 && dist<6.2) {
+      // Commit to one line so a well-timed sidestep actually works.
+      e.chargeAngle=Math.atan2(dy,dx);
+      e.chargeTime=0.56;
+      e.cd=e.rate+1.6;
+      playSfx('warning');
+    }
+    if(e.chargeTime!==undefined && e.chargeAngle!==undefined) {
+      e.chargeTime-=dt;
+      if(e.chargeTime<=0) {
+        const x=e.x+Math.cos(e.chargeAngle)*dt*10.2, y=e.y+Math.sin(e.chargeAngle)*dt*10.2;
+        if(!isWalkable(x,y,0.24)) e.chargeTime=-1;
+        else { e.x=x; e.y=y; }
+        if(Math.hypot(x-targetX,y-targetY)<0.85 && e.chargeTime>=-0.58) {
+          if(hitRel) damageRelic(e.dmg,enemyDisplayName(e));
+          else if(hitHuman) damageHuman(e.dmg);
+          else if(run.slide<=0) damagePlayer(e.dmg,enemyDisplayName(e),x,y);
+          e.chargeTime=-1;
+        }
+        if(e.chargeTime<=-0.58) { e.chargeTime=undefined; e.chargeAngle=undefined; }
+      }
+      continue;
+    }
+    // Casters retreat under pressure. A hunter covering the lane buys them a shot.
+    e.evade=Math.max(0,(e.evade??0)-dt);
+    if(ranged && lane && e.windup<=0 && !hitHuman && !hitRel && dist>0.1) {
+      const covered=rt.enemies.some(o=>o!==e && (o.type==='lancer'||o.type==='cherub') &&
+        Math.hypot(o.x-e.x,o.y-e.y)<4 && Math.hypot(o.x-targetX,o.y-targetY)<dist);
+      if(covered) e.cd-=dt*0.28;
+      if(e.pain>0.08 && !e.evade) e.evade=1.8;
+      if(dist<3.6 || e.evade>1.55 || run.event==='Crossfire') {
+        const side=(e.wing??1)*(e.evade>1.55?3:1.55)*dt/dist;
+        const back=dist<3.6?dt*1.25/dist:0;
+        const x=e.x-dy*side-dx*back, y=e.y+dx*side-dy*back;
+        if(isWalkable(x,y,0.27)) {e.x=x; e.y=y;} else e.wing=-(e.wing??1);
+      }
+    }
     if ((dist > e.range * 0.82 || !canSee) && e.windup <= 0) {
       stepEnemy(e, dx, dy, dist, dt, hitRel ? rt.flowR : hitHuman ? rt.flowHuman : rt.flowP);
       if (e.type === 'cherub' && dist > 1.3 && dist < 11) {
@@ -495,7 +538,12 @@ export function updateGame(dt: number): void {
             else damagePlayer(e.dmg, enemyDisplayName(e), e.x, e.y);
           }
         } else {
-          const ang = Math.atan2(dy, dx);
+          const lead=hitHuman||hitRel ? 0 : Math.min(0.52,dist/10);
+          const ang = Math.atan2(dy+rt.player.vy*lead, dx+rt.player.vx*lead);
+          if(e.type==='inquisitor' && !hitHuman && !hitRel) {
+            run.bolts.push({x:targetX,y:targetY,t:1.3,holy:true,r:1.45});
+            playSfx('warning');
+          }
           const cnt = e.type === 'boss' ? 5 : e.type === 'inquisitor' ? 3 : 1;
           const ownerName = enemyDisplayName(e);
           for (let s = 0; s < cnt; s++) {
@@ -528,7 +576,11 @@ export function updateGame(dt: number): void {
     pr.y += pr.vy * dt;
     pr.z += (pr.vz || 0) * dt;
     if ((world.wallMap[Math.floor(pr.y)]?.[Math.floor(pr.x)] ?? 0) > 0 || pr.z < 0) {
-      if (pr.fromPlayer) rocketExplode(pr.x, pr.y, pr.dmg);
+      if (pr.fromPlayer) {
+        if (world.wallMap[Math.floor(pr.y)]?.[Math.floor(pr.x)]===16) hitSeal(pr.x,pr.y,pr.dmg);
+        else rocketExplode(pr.x, pr.y, pr.dmg);
+        if(pr.reflected) counterStrike(pr);
+      }
       rt.projectiles.splice(i, 1);
       continue;
     }
@@ -536,6 +588,8 @@ export function updateGame(dt: number): void {
       let hit = false;
       for (const e of [...rt.enemies, ...rt.pylons]) {
         if (Math.hypot(pr.x - e.x, pr.y - e.y) < 0.8) {
+          if(pr.reflected) counterStrike(pr);
+          if(pr.rocket) { run.lastGun=4; run.swap=1.6; }
           rocketExplode(pr.x, pr.y, pr.dmg);
           hit = true;
           break;
@@ -546,7 +600,7 @@ export function updateGame(dt: number): void {
         continue;
       }
     } else {
-      if (Math.hypot(pr.x - rt.player.x, pr.y - rt.player.y) < 0.45) {
+      if (Math.hypot(pr.x - rt.player.x, pr.y - rt.player.y) < 0.45 && pr.z>=rt.player.z-0.1 && pr.z<rt.player.z+(run.slide>0?0.39:1.04)) {
         damagePlayer(pr.dmg, pr.ownerName, pr.x - pr.vx * 0.25, pr.y - pr.vy * 0.25);
         rt.projectiles.splice(i, 1);
         continue;
@@ -584,11 +638,25 @@ export function updateGame(dt: number): void {
       rt.spawnTimer -= dt;
       if (rt.spawnTimer <= 0 && rt.enemies.length < Math.min(23, 7 + rt.wave)) {
         const nextType = rt.spawnQueue.shift();
-        if (nextType) spawnAngel(nextType);
+        if (nextType) {
+          const ambush=rt.wave>1 && nextType!=='boss' && (run.event==='Crossfire'||Math.random()<0.22);
+          let found=false;
+          if(ambush) {
+            const a=rt.player.angle+(Math.random()<0.5?1:-1)*1.95;
+            const x=rt.player.x+Math.cos(a)*5.5, y=rt.player.y+Math.sin(a)*5.5;
+            if(isWalkable(x,y,0.35) && castRay(rt.player.x,rt.player.y,a).dist>5.5) {
+              spawnAngel(nextType,{x,y}); found=true;
+              showToast(a>rt.player.angle?'AMBUSH  /  RIGHT':'AMBUSH  /  LEFT');
+              playSfx('warning');
+            }
+          }
+          if(!found) spawnAngel(nextType);
+        }
         rt.spawnTimer = Math.max(0.25, 0.9 - rt.wave * 0.04);
       }
     } else if (rt.enemies.length === 0) {
       if (rt.waveTimer === 0) {
+        run.waiting=true;
         const bn = 20 + rt.wave * 10;
         rt.player.coins += bn;
         if (session.selectedMode === 'protect') {
@@ -596,12 +664,13 @@ export function updateGame(dt: number): void {
           showToast(`WAVE ${rt.wave} CLEARED · +${bn} COINS`);
         } else {
           showBanner(`WAVE ${rt.wave} CLEARED!`);
-          showToast(`+${bn} COINS · NEXT WAVE IN 5s`);
+          showToast(`+${bn} COINS · CHOOSE A PACT`);
           playSfx('orb');
         }
       }
       rt.waveTimer += dt;
-      if (rt.waveTimer > 5 && !rt.rewardSpin) {
+      if(run.waiting && rt.waveTimer>0.72 && !rt.rewardSpin) { openPact(); return; }
+      if (!run.waiting && rt.waveTimer > 5 && !rt.rewardSpin) {
         rt.waveTimer = 0;
         startWave(rt.wave + 1);
       }
@@ -610,6 +679,7 @@ export function updateGame(dt: number): void {
     const near = Math.hypot(rt.player.x - rt.payload.x, rt.player.y - rt.payload.y) < 3.4;
     if (rt.payload.cp < CPS.length && rt.payload.x >= CPS[rt.payload.cp].x) {
       rt.payload.cp++;
+      run.waiting=true;
       rt.payload.ward = 60;
       rt.payload.hp = Math.min(rt.payload.maxHp, rt.payload.hp + 25);
       rt.player.hp = Math.min(rt.player.maxHp, rt.player.hp + 30);
@@ -620,6 +690,7 @@ export function updateGame(dt: number): void {
       playSfx('buy');
       if (session.gm) setTrack(autoTrack());
     }
+    if (run.waiting && !rt.rewardSpin) { openPact(); return; }
     if (rt.payload.state === 'moving' && near && !rt.payload.down) {
       rt.payload.x += 1.25 * dt;
       if (rt.payload.bossDead && rt.payload.x >= rt.payload.targetX) {
@@ -808,6 +879,7 @@ export function startGame(): void {
   byId('gameScreen')?.classList.add('active');
   session.activeScreen = 'gameScreen';
   resizeGameCanvas();
+  resetRun();
   generateMaps(session.selectedMode);
 
   rt.player = {
@@ -924,12 +996,14 @@ export function startGame(): void {
   startMusic();
 
   if (session.selectedMode === 'escort') {
+    laySeals(1);
     showBanner('ESCORT THE PILGRIM');
     spawnEscortPack(4);
   } else {
     startWave(1);
   }
   switchWeapon(0);
+  showToast(settings.touchMode?'REAP  /  Return shots or finish wounded angels':'RIGHT CLICK  /  Return shots or finish wounded angels');
   updateWepPills();
   rt.lastTime = performance.now();
   syncGameplay();

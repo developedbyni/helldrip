@@ -36,7 +36,7 @@
   <div class="sleeve-spread">
     <div class="sleeve-title">
       <h1 aria-label="HELLDRIP"><canvas id="titleWord" width="210" height="52" aria-hidden="true"></canvas></h1>
-      <p>When heaven fell into hell.</p>
+      <p>Kill an angel. Steal its gifts.</p>
     </div>
 
     <section class="loadout-panel" aria-label="Mission setup">
@@ -49,17 +49,17 @@
         <div id="pane-mode">
           <button type="button" class="mission-choice" aria-pressed="true" data-mode="survival">
             <canvas data-glyph="skull" width="25" height="25" aria-hidden="true"></canvas>
-            <span><strong>Survival</strong><small>Hold the courtyard through endless waves.</small></span>
+            <span><strong>Survival</strong><small>Survive the courtyard. Make a pact each wave.</small></span>
             <i aria-hidden="true"></i>
           </button>
           <button type="button" class="mission-choice" aria-pressed="false" data-mode="protect">
             <canvas data-glyph="shield" width="25" height="25" aria-hidden="true"></canvas>
-            <span><strong>Defense</strong><small>Guard the convoy. Roll the supply slot between waves.</small></span>
+            <span><strong>Defense</strong><small>Hold the convoy against the host.</small></span>
             <i aria-hidden="true"></i>
           </button>
           <button type="button" class="mission-choice" aria-pressed="false" data-mode="escort">
             <canvas data-glyph="escort" width="25" height="25" aria-hidden="true"></canvas>
-            <span><strong>Escort</strong><small>Guide the pilgrim through the seal gates.</small></span>
+            <span><strong>Escort</strong><small>Get the pilgrim through the gates.</small></span>
             <i aria-hidden="true"></i>
           </button>
         </div>
@@ -145,6 +145,14 @@
 <div id="gameScreen" class="screen">
   <button type="button" id="abilityKey" class="sr-legacy"><i id="abilFill"></i><span id="abilLabel">ABILITY</span><kbd>Q</kbd></button>
   <div id="humanVitals" hidden></div>
+  <div id="ritesHud">
+    <div id="combatLine"></div><div id="gifts"></div>
+    <div id="chainLine"></div><div id="omen"></div><div id="strikeCue"></div>
+  </div>
+  <div id="bargain" role="dialog" aria-modal="true" aria-labelledby="dealTitle" hidden>
+    <section><small id="dealStage"></small><h2 id="dealTitle">Choose a pact</h2>
+    <div id="offers"></div><p>Lasts until death. Pick one to continue.</p></section>
+  </div>
   <div id="rewardMachine" hidden aria-live="polite"></div>
   <button type="button" id="mapKey">[M] MAP</button>
   <div id="supplyGuide"></div>
@@ -163,7 +171,7 @@
   <div id="bannerMsg">WAVE 1</div>
   <div id="toastMsg"></div>
   <div id="interactPrompt">[E] BUY WEAPON</div>
-  <div id="lockHint">Click to lock mouse  ·  WASD move  ·  Space jump  ·  R reload  ·  E interact  ·  P pause</div>
+  <div id="lockHint">Click to aim  ·  WASD move  ·  Space jump  ·  C slide  ·  Right click to Reap</div>
 
   <div class="hud-layer" id="hudLayer">
     <div class="hud-top">
@@ -229,6 +237,9 @@
     <div id="joyZone"><div id="joyKnob"></div></div>
     <div id="lookZone"></div>
     <div class="touch-btns">
+      <div class="t-btn" id="tSlide">SLIDE</div>
+      <div class="t-btn" id="tReap">REAP</div>
+      <div class="t-btn" id="tBlood" hidden>FURY</div>
       <div class="t-btn" id="tJump">JUMP</div>
       <div class="t-btn" id="tReload">RELOAD</div>
       <div class="t-btn" id="tWep">SWAP</div>
@@ -266,6 +277,7 @@
           <i>/</i>
           <span id="pStatTime">00:00</span>
         </div>
+        <div id="pactList"></div>
         <div class="doom-menu-list">
           <button type="button" id="resumeBtn" class="doom-menu-item primary"><span class="skull-ptr" aria-hidden="true"></span>RESUME</button>
           <button type="button" id="restartBtn" class="doom-menu-item"><span class="skull-ptr" aria-hidden="true"></span>RESTART RUN</button>
@@ -323,6 +335,9 @@
       <div id="ppane-controls" hidden>
         <div class="ctrl-grid">
           <div class="ctrl-item"><kbd>WASD</kbd><span>Move</span></div>
+          <div class="ctrl-item"><kbd>C</kbd><span>Slide / jump to carry speed</span></div>
+          <div class="ctrl-item"><kbd>RMB / V</kbd><span>Reap / deflect / execute</span></div>
+          <div class="ctrl-item"><kbd>X</kbd><span>Blasphemy · 8 HP for fury</span></div>
           <div class="ctrl-item"><kbd>SHIFT</kbd><span>Sprint</span></div>
           <div class="ctrl-item"><kbd>SPACE</kbd><span>Jump</span></div>
           <div class="ctrl-item"><kbd>LMB</kbd><span>Fire / Lock aim</span></div>
@@ -334,7 +349,7 @@
           <div class="ctrl-item"><kbd>M / TAB</kbd><span>Automap</span></div>
           <div class="ctrl-item"><kbd>P / ESC</kbd><span>Pause</span></div>
         </div>
-        <p class="ctrl-mobile-note">Mobile: left stick moves, right drag aims, drag FIRE to aim while shooting, tap BUY near pedestals.</p>
+        <p class="ctrl-mobile-note">Reap just before a shot lands to return it. Finish a marked angel up close for health and ammo. Shoot glowing cracks to blast open seals. Switch guns after a hit for bonus damage. On touch, drag FIRE to aim and shoot.</p>
       </div>
     </div>
   </div>

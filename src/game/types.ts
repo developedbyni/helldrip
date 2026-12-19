@@ -155,6 +155,11 @@ export interface EnemyEntity {
   pain: number;
   age: number;
   taunt?: number;
+  wing?: number;
+  chargeAngle?: number;
+  chargeTime?: number;
+  cover?: number;
+  evade?: number;
   huntsHuman?: boolean;
   orbitDir?: number;
   abil?: 'nova' | 'dash' | 'summon';
@@ -179,6 +184,7 @@ export interface ProjectileEntity {
   ownerName?: string;
   col?: string;
   rocket?: boolean;
+  reflected?: boolean;
   life?: number;
 }
 

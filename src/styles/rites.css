@@ -1,0 +1,102 @@
+/* Gatefold • burnt umber, bone and vermilion */
+#menuScreen {
+  --red:#ff613b;
+  --bone:#fff0cd;
+  --rule:#503528;
+  background:
+    repeating-linear-gradient(0deg,#0002 0 1px,transparent 1px 4px),
+    radial-gradient(ellipse at 76% 34%,#712813 0%,#301312 30%,transparent 65%),
+    #100e12 !important;
+}
+.sleeve-spread,.sleeve-bar {max-width:1280px}
+.sleeve-bar {color:#f4c996;border-color:#723729}
+.sleeve-title h1 {transform:rotate(-2deg); transform-origin:30% 50%; filter:drop-shadow(3px 5px #1c0806)}
+.sleeve-title p {margin-top:0.65em;color:#ffba81}
+.roster-sleeve {border-color:#a56139;box-shadow:0 0 0 3px #160e0e,0 0 0 4px #673521,9px 10px 0 #120a09a6}
+.roster-image::after {
+  content:""; position:absolute; inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,#17060422 0 1px,transparent 1px 4px);
+  box-shadow:inset 0 0 27px #11070a99;
+}
+.cast-credit{background:#211313;border-top:2px solid #7f4228}
+.cast-credit strong{color:var(--bone)}
+.enter-forge{border-color:#9c5836;color:#ffcf95;background:#351912}
+.mission-choice[aria-pressed=true],.class-pick[aria-pressed=true],.difficulty-options button[aria-pressed=true] {
+  background:linear-gradient(95deg,#672417,#39171099);box-shadow:inset 4px 0 var(--red);
+}
+.enter-mission{background:#fb5c32; box-shadow:inset 0 2px #ff9461,inset 0 -4px #a02b19;color:#160908}
+.enter-mission:hover{background:#ff874d}
+.mission-choice[aria-pressed=true] canvas {filter:drop-shadow(1px 2px #190909)}
+#rosterStage{filter:drop-shadow(0 5px 2px #1c0505b8)}
+@media (min-height:621px) and (max-height:785px) and (orientation:landscape) {
+  #menuScreen #titleWord{max-width:min(100%,52vh)!important}
+  .sleeve-spread{row-gap:12px;padding-block:12px}
+  .sleeve-bar{min-height:48px}
+  .sleeve-title p{margin-top:5px}
+  .loadout-options{--choice-height:54px}
+  .mission-choice{padding-block:5px}
+  .mission-choice small{font-size:13px}
+}
+@media (max-height:620px) and (orientation:landscape) {
+  .sleeve-title p{margin-top:4px}
+  .sleeve-spread{width:calc(100% - 64px)}
+  .sleeve-bar{width:calc(100% - 64px)}
+}
+@media (max-height:400px) and (orientation:landscape) {
+  .mission-choice small,.sleeve-title p,.active-kit,.class-pick small {display:none}
+  #menuScreen #titleWord{max-width:175px!important}
+  .sleeve-spread{width:calc(100% - 28px);padding-block:6px}
+  .loadout-options{--choice-height:32px}
+  .mission-choice{min-height:32px}
+  .loadout-nav{gap:12px}
+  .loadout-nav button{font-size:14px}
+}
+#ritesHud {position:absolute; inset:0; z-index:26; pointer-events:none; text-shadow:1px 2px #090607,-1px -1px #090607;
+  font:700 clamp(11px,1.05vw,16px)/1.35 var(--gate-mono); color:#ffdf98;}
+#ritesHud > div{position:absolute;}
+#combatLine{bottom:19%;left:1.6%;white-space:pre}
+#gifts{bottom:23%;left:1.6%;max-width:33%;color:#96f3da}
+#chainLine,#omen{right:1.6%;top:18%;text-align:right;color:#ffd47d}
+#omen{top:22%;color:#ff8964}
+#strikeCue{left:50%;top:58%;transform:translateX(-50%);color:#fff4bf;text-align:center;white-space:nowrap}
+#gameScreen #bannerMsg{top:21%;font-size:clamp(16px,2.1vw,30px)!important}
+#gameScreen #toastMsg{top:29%;font-size:clamp(11px,1.2vw,16px)!important}
+#gameScreen #lockHint{bottom:19%!important;max-width:42%;margin:auto}
+#gameScreen:has(#hudLayer.dying) #ritesHud,#gameScreen:has(#interactPrompt[style*="block"]) #lockHint {display:none}
+#bargain {position:absolute;inset:0;z-index:140;background:#10090bd9;display:grid;place-items:center;
+  text-align:center;overflow:auto;padding:16px;touch-action:pan-y;color:#f8eaca;}
+#bargain[hidden],#tBlood[hidden]{display:none}
+#bargain section{width:min(92vw,900px);max-width:100%}
+#bargain h2 {font:800 clamp(30px,5vw,68px)/1 var(--display);text-transform:uppercase;
+  margin:8px 0 0.4em;letter-spacing:0.035em;text-shadow:3px 3px #942916}
+#bargain small,#bargain p,#pactList{font:700 12px/1.45 var(--gate-mono);color:#ecae71}
+#bargain small {letter-spacing:.22em}
+#bargain p{margin-top:15px;color:#d4beaa}
+#pactList{text-align:center;padding:6px 12px;max-width:470px;margin:auto}
+#offers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1.5vw,20px)}
+#offers button {cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:12px;padding:clamp(14px,2.2vw,30px) 12px;
+  color:#fff1cf;border:1px solid #895339;border-top:4px solid #c68248;
+  background:linear-gradient(#41211b,#221519);box-shadow:0 5px #10090a;touch-action:manipulation;}
+#offers button:hover,#offers button:focus-visible {background:#532517;border-color:#ffa667;transform:translateY(-3px)}
+#offers strong{font:800 clamp(20px,2.3vw,34px)/1 var(--display);text-transform:uppercase}
+#offers kbd{font:bold 15px monospace;color:#ffb45c;border-bottom:1px solid #ffb45c}
+#offers span,#offers em{font:500 clamp(13px,1.25vw,17px)/1.35 Arial,sans-serif}
+#offers em {font-weight:bold;color:#ff947e; margin-top:auto}
+#gameScreen .touch-btns{display:grid;grid-template-columns:repeat(3,auto);gap:5px;align-items:center;
+  bottom:max(19%,env(safe-area-inset-bottom));right:max(12px,env(safe-area-inset-right));}
+#gameScreen .t-btn {width:clamp(40px,10vh,60px);height:clamp(40px,10vh,60px);background:#241713d9;
+  border:1px solid #d5a77c;color:#fff4dc;font:bold 10px Arial}
+#gameScreen #tReap{color:#ffe49e;border:2px solid #ffac4c}
+#gameScreen #tFire{background:#a73016e6;grid-column:3;grid-row:2 / span 2;width:clamp(52px,14vh,76px);height:clamp(52px,14vh,76px)}
+#gameScreen #joyZone{bottom:19%}
+#gameScreen:has(#touchLayer.active) #combatLine{display:none}
+#gameScreen:has(#touchLayer.active) #gifts{top:34%;bottom:auto;max-width:24%}
+@media(max-height:520px) {
+  #bargain {padding-block:8px}
+  #offers button{gap:7px;padding:10px}
+  #gameScreen #toastMsg{top:30%}
+  #chainLine{top:19%} #omen{top:23%}
+  #gifts{max-width:28%}
+  #gameScreen #joyZone{width:92px;height:92px}
+  #gameScreen .t-btn{font-size:9px}
+}

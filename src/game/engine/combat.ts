@@ -1,3 +1,6 @@
+import { run, rank, active, jump, callout } from './run';
+import { fallen } from './rites';
+import { hitSeal } from './pacts';
 import { syncGameplay } from '../platform';
 import { CLASSES, WEAPONS } from '../config';
 import { stopMusic } from '../audio/music';
@@ -18,27 +21,25 @@ export function getRank(id: string): number {
 
 export function getMods(): SkillMods {
   return {
-    dmg: 1 + (getRank('hs_dmg') + getRank('sw_dmg') + getRank('ns_dmg') + getRank('br_dmg')) * 0.14 + (rt.player.rampageTime > 0 ? 0.4 : 0),
-    rel: (session.selectedClass === 'demon' ? 1.2 : 1) + (getRank('hs_rel') + getRank('br_rel') + getRank('sw_rel') + getRank('ns_rel')) * 0.18,
-    fir: 1 + (getRank('hs_fir') + getRank('ns_fir')) * 0.12 + (rt.player.deadeyeTime > 0 ? 0.55 : 0),
+    dmg: (run.blood>0 ? 2 : 1)*(1+0.4*rank('glass')) + (getRank('hs_dmg') + getRank('sw_dmg') + getRank('ns_dmg') + getRank('br_dmg')) * 0.14 + (rt.player.rampageTime > 0 ? 0.4 : 0),
+    rel: 0.2*rank('haste') + (session.selectedClass === 'demon' ? 1.2 : 1) + (getRank('hs_rel') + getRank('br_rel') + getRank('sw_rel') + getRank('ns_rel')) * 0.18,
+    fir: 1 + 0.15*rank('fury') + (run.blood>0?0.35:0) + (getRank('hs_fir') + getRank('ns_fir')) * 0.12 + (rt.player.deadeyeTime > 0 ? 0.55 : 0),
     crit: (getRank('hs_crit') + getRank('sw_crit') + getRank('ns_crit')) * 0.13 + (rt.player.deadeyeTime > 0 ? 1.0 : 0) + (rt.player.shadowBoost > 0 ? 0.5 : 0),
     spd: (session.selectedClass === 'djinn' ? 1.08 : 1) + (getRank('hs_spd') + getRank('sw_spd') + getRank('ns_spd')) * 0.08,
     dr: Math.max(0.5, 1 - (getRank('br_dr') + getRank('ns_dr')) * 0.1),
-    coins: 1 + (getRank('hs_luck') + getRank('br_luck') + getRank('ns_luck')) * 0.2 + getRank('sw_coin') * 0.25,
+    coins: 1 + 0.35*rank('vow') + (getRank('hs_luck') + getRank('br_luck') + getRank('ns_luck')) * 0.2 + getRank('sw_coin') * 0.25,
     orbBonus: (getRank('hs_luck') + getRank('br_luck') + getRank('ns_luck')) * 0.045 + getRank('sw_orb') * 0.06,
     cdMult: Math.max(0.45, 1 - (getRank('hs_cd') + getRank('br_cd') + getRank('sw_cd') + getRank('ns_cd')) * 0.15),
   };
 }
 
 export function triggerJump(): void {
-  if (!rt.gamePaused && rt.player.z <= 0.01) {
-    rt.player.vz = 3.1;
-    playSfx('jump');
-  }
+  jump();
 }
 
 export function switchWeapon(i: number): void {
   if (!rt.ownedWeps[i]) return;
+  if (i!==rt.curWep && run.lastGun===rt.curWep && run.swap>0) rt.shootCd=0;
   rt.curWep = i;
   rt.reloadTimer = 0;
   updateWepPills();
@@ -67,7 +68,7 @@ export function startReload(): void {
 export function triggerInteract(): void {
   if (rt.gamePaused) return;
   const look = lookAtTile();
-  if (look.d < 1.8 && look.t !== undefined && look.t >= 9 && look.t !== 13 && look.t !== 15) {
+  if (look.d < 1.8 && look.t !== undefined && look.t >= 9 && look.t !== 13 && look.t !== 15 && look.t !== 16) {
     const d = lv.doors.find((door) => door.x === look.tx && door.y === look.ty);
     if (d && (d.st === 0 || d.st === 3)) {
       openDoor(d);
@@ -219,6 +220,7 @@ export function damageEnemy(e: EnemyEntity, dmg: number, ang: number, isCrit = f
     const idx = rt.enemies.indexOf(e);
     if (idx >= 0) rt.enemies.splice(idx, 1);
     rt.player.kills++;
+    fallen(e);
     playSfx('kill');
     if (e.type === 'boss') rt.hitStop = Math.max(rt.hitStop, 0.048);
     else if (rt.curWep === 1 || rt.curWep === 4 || isCrit) rt.hitStop = Math.max(rt.hitStop, 0.024);
@@ -266,6 +268,13 @@ export function fireWeapon(): void {
     startReload();
     return;
   }
+  const swap = run.swap>0 && run.lastGun!==rt.curWep;
+  if (swap) {
+    mods.dmg *= rank('pair') ? 3 : 1.65;
+    callout('QUICK DRAW');
+    playSfx('parry');
+    run.swap=0;
+  }
   rt.wepMag[rt.curWep]--;
   rt.shootCd = w.rate / mods.fir;
   rt.muzzleFlash = 0.095;
@@ -296,6 +305,7 @@ export function fireWeapon(): void {
       vy: Math.sin(rt.player.angle) * 10.5,
       vz: rt.player.pitch * 5.2,
       fromPlayer: true,
+      rocket: true,
       dmg: w.dmg * mods.dmg,
       col: w.col,
     });
@@ -304,10 +314,11 @@ export function fireWeapon(): void {
     return;
   }
 
-  const camZ = 0.5 + rt.player.z + (rt.player.bob || 0);
+  const camZ = 0.5 + rt.player.z + rt.player.fz - run.lift;
   for (let p = 0; p < w.pellets; p++) {
     const ang = rt.player.angle + (Math.random() - 0.5) * w.spread;
-    const wallDist = Math.min(w.range, castRay(rt.player.x, rt.player.y, ang).dist);
+    const ray = castRay(rt.player.x, rt.player.y, ang);
+    const wallDist = Math.min(w.range, ray.dist);
     for (let i = rt.pylons.length - 1; i >= 0; i--) {
       const py = rt.pylons[i];
       const dist = Math.hypot(py.x - rt.player.x, py.y - rt.player.y);
@@ -342,10 +353,13 @@ export function fireWeapon(): void {
       }
     }
     if (bestE) {
+      run.lastGun=rt.curWep;
+      run.swap=1.6;
       const isCrit = Math.random() < mods.crit;
       const bossMult = bestE.type === 'boss' ? 1 + getRank('hs_exec') * 0.2 : 1;
       damageEnemy(bestE, w.dmg * mods.dmg * bossMult * (isCrit ? 1.8 : 1), ang, isCrit);
     } else if (wallDist < w.range - 0.1) {
+      if(ray.hit===16) hitSeal(rt.player.x+Math.cos(ang)*(wallDist+0.01),rt.player.y+Math.sin(ang)*(wallDist+0.01),w.dmg*mods.dmg);
       const hx = rt.player.x + Math.cos(ang) * Math.max(0.2, wallDist - 0.06);
       const hy = rt.player.y + Math.sin(ang) * Math.max(0.2, wallDist - 0.06);
       const hz = Math.max(0.12, Math.min(0.92, camZ + rt.player.pitch * 0.65 * wallDist));
@@ -661,7 +675,15 @@ export function damagePlayer(amt: number, sourceName?: string, srcX?: number, sr
     rt.hitDirSide = Math.abs(rel) > 2.15 ? 'B' : rel < -0.25 ? 'L' : rel > 0.25 ? 'R' : 'B';
     rt.hitDirTimer = 0.45;
   }
-  const scaled = amt * getMods().dr;
+  if(active(2)) {
+    const w=rt.curWep;
+    rt.wepMag[w]=getMaxMag(w);
+    rt.reloadTimer=0;
+    if(w) rt.wepRes[w]+=WEAPONS[w].mag;
+    amt*=0.5;
+    callout('GRACE  /  AMMO RESTORED');
+  }
+  const scaled = amt * getMods().dr * (1+0.25*rank('glass'));
   let rem = scaled;
   if (rt.player.armor > 0) {
     const a = Math.min(rt.player.armor, rem * 0.6);

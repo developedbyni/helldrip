@@ -232,6 +232,20 @@ export function buildWeatheredWalls(): void {
     bricks(c, s, DK, '#3b3435');
     for (let i = 0; i < 7; i++) R(c, (rnd() * s) | 0, ((rnd() * 8) | 0) * 16 - 1, 3, 2, '#a83b22');
   });
+  wallTex32[16] = makeTex32((c,s)=>{
+    bricks(c,s,DK,'#472a22');
+    band(c,8); band(c,112);
+    c.lineJoin='bevel';
+    for (const [w,color] of [[11,'#1b0809'],[6,'#a92612'],[3,'#ffb44c'],[1,'#fff5bf']] as const) {
+      c.strokeStyle=color; c.lineWidth=w;
+      c.beginPath();
+      c.moveTo(64,22); c.lineTo(93,64); c.lineTo(64,105); c.lineTo(35,64); c.closePath();
+      c.moveTo(27,0); c.lineTo(52,29); c.lineTo(48,41); c.lineTo(71,57); c.lineTo(54,73); c.lineTo(76,92); c.lineTo(72,105); c.lineTo(96,128);
+      c.moveTo(0,83); c.lineTo(27,72); c.lineTo(40,76); c.lineTo(55,67);
+      c.moveTo(128,28); c.lineTo(89,52); c.lineTo(77,47); c.lineTo(66,57);
+      c.stroke();
+    }
+  });
   wallTex32[2] = makeTex32((c, s) => {
     bricks(c, s, MD, '#5e534d');
     band(c, 57);
