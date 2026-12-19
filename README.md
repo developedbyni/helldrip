@@ -80,10 +80,15 @@ Pushing to `main` automatically builds and deploys `dist/` to GitHub Pages.
 
 ## CrazyGames Basic Launch
 
-Download **helldrip-crazygames** from the Artifacts section of the latest successful [CrazyGames branch build](https://github.com/developedbyni/helldrip/actions/workflows/deploy.yml?query=branch%3Acrazygames). Sign in to GitHub and extract the ZIP first. The upload folder should open directly to `index.html`, `favicon.svg`, `assets/` and `audio/`.
+Download the latest successful builds without a GitHub login via nightly.link.
+
+- [helldrip-crazygames.zip](https://nightly.link/developedbyni/helldrip/workflows/deploy/crazygames/helldrip-crazygames.zip) contains the playable game.
+- [helldrip-listing.zip](https://nightly.link/developedbyni/helldrip/workflows/listing/crazygames/helldrip-listing.zip) contains the listing materials.
+
+If a download fails, sign in to GitHub and use the Artifacts section of the latest successful [CrazyGames branch build](https://github.com/developedbyni/helldrip/actions/workflows/deploy.yml?query=branch%3Acrazygames). Extract the game ZIP first. The upload folder should open directly to `index.html`, `favicon.svg`, `assets/` and `audio/`.
 
 1. In the [Developer Portal](https://developer.crazygames.com/submit), select HTML5, single player and landscape. Upload the extracted game files together, preserving their directories. Leave fullscreen and rotation to CrazyGames.
-2. Use [the description and controls](docs/crazygames.txt) for the listing. Download the **helldrip-listing** artifact from the latest successful [listing media run](https://github.com/developedbyni/helldrip/actions/workflows/listing.yml). Upload the three PNG covers and two silent MP4 previews in their separate media fields. Run the workflow manually to refresh expired media.
+2. Use [the description and controls](docs/crazygames.txt) for the listing. The GitHub fallback for **helldrip-listing** is the latest successful [listing media run](https://github.com/developedbyni/helldrip/actions/workflows/listing.yml). Upload the three PNG covers and two silent MP4 previews in their separate media fields. Run the workflow manually to refresh expired media.
 3. In the portal preview, check mouse capture, pause with P, resume, touch aiming, and mute. Confirm gameplay starts on entering a mission and stops on pause, exit, death or victory. Review the fantasy violence and random supply rewards against the current content rules before submitting.
 
 ### Local builds
