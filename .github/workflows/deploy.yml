@@ -30,10 +30,12 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts playwright-core@1.55.0
           node scripts/test-crazygames.mjs
-      - name: Include the CrazyGames upload in the Pages download directory
-        run: |
-          mkdir -p dist/downloads
-          cp build/helldrip-crazygames.zip dist/downloads/
+      - name: Package the upload folder as a downloadable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: helldrip-crazygames
+          path: build/crazygames/
+          if-no-files-found: error
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
