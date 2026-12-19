@@ -20,6 +20,11 @@ async function check(mode, width, height, device) {
     if (!device) return route.abort();
     return route.fulfill({ contentType: 'application/javascript', body: `
       window.calls = [];
+      const connect = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function (node, ...ports) {
+        if (node === this.context.destination) window.output = this;
+        return connect.call(this, node, ...ports);
+      };
       window.CrazyGames = { SDK: {
         async init() { calls.push('init'); },
         user: { systemInfo: { device: { type: "${device}" } } },
@@ -53,7 +58,9 @@ async function check(mode, width, height, device) {
   });
   if (device) {
     assert.equal(await frame.isVisible('#touchLayer'), device === 'mobile');
+    assert.equal(await frame.evaluate(() => window.output?.gain.value), 0);
     await frame.evaluate(() => mute({ muteAudio: false }));
+    assert.equal(await frame.evaluate(() => window.output?.gain.value), 1);
     assert.deepEqual(await frame.evaluate(() => calls), ['init', 'play']);
   }
   if (device === 'mobile') {
@@ -62,7 +69,12 @@ async function check(mode, width, height, device) {
   } else {
     await page.keyboard.press('p');
   }
-  await frame.click('#resumeBtn');
+  if (mode === 'escort') {
+    await frame.click('#restartBtn');
+    await frame.waitForSelector('#settingsModal', { state: 'hidden' });
+  } else {
+    await frame.click('#resumeBtn');
+  }
   await frame.evaluate(() => window.dispatchEvent(new Event('blur')));
   await frame.click('#quitToMenuBtn');
   await frame.waitForSelector('#menuScreen.active');

@@ -6,6 +6,8 @@ Browser-native retro pixel-art FPS built on a custom Uint32 software raycaster w
 
 Play live at [developedbyni.github.io/helldrip](https://developedbyni.github.io/helldrip/).
 
+[CrazyGames upload instructions](#crazygames-basic-launch)
+
 ## Modes
 
 - **Survival** — Endless waves in the courtyard with escalating angel types and archangel boss encounters.
@@ -35,7 +37,7 @@ Play live at [developedbyni.github.io/helldrip](https://developedbyni.github.io/
 | `M` / `Tab` | Toggle automap |
 | `Esc` / `P` | Pause |
 
-Mobile landscape multi-touch controls are included automatically on touch devices (or toggled under Settings).
+Mobile landscape controls are enabled from device information or the primary pointing device. You can override this under Settings.
 
 ## Project Structure
 
@@ -75,3 +77,28 @@ npm run preview
 ```
 
 Pushing to `main` automatically builds and deploys `dist/` to GitHub Pages.
+
+## CrazyGames Basic Launch
+
+[Download helldrip-crazygames.zip](https://developedbyni.github.io/helldrip/downloads/helldrip-crazygames.zip) from the last successful Pages deployment. Extract it first. The upload folder should open directly to `index.html`, `favicon.svg`, `assets/` and `audio/`.
+
+1. In the [Developer Portal](https://developer.crazygames.com/submit), select HTML5, single player and landscape. Upload the extracted game files together, preserving their directories. Leave fullscreen and rotation to CrazyGames.
+2. Use [the description and controls](docs/crazygames.txt) for the listing. Download the **helldrip-listing** artifact from the latest successful [listing media run](https://github.com/developedbyni/helldrip/actions/workflows/listing.yml). Upload the three PNG covers and two silent MP4 previews in their separate media fields. Run the workflow manually to refresh expired media.
+3. In the portal preview, check mouse capture, pause with P, resume, touch aiming, and mute. Confirm gameplay starts on entering a mission and stops on pause, exit, death or victory. Review the fantasy violence and random supply rewards against the current content rules before submitting.
+
+### Local builds
+
+Use Node 22 and `npm ci`. The standard `npm run build` still produces the standalone site in `dist/`. The CrazyGames build loads SDK v3 asynchronously, supports host mute and device detection, and keeps working without the SDK. It has no ads, account requirement or cloud saves. Forged outfits use local storage when available.
+
+```bash
+npm run build:crazygames
+npm run preview:crazygames
+```
+
+The build produces `build/crazygames/` and `build/helldrip-crazygames.zip`. Packaging uses zip and unzip on macOS/Linux or the included tar.exe on modern Windows. The script checks paths, required assets, file count and total uncompressed size.
+
+### Browser and media checks
+
+With Chrome installed, run `npm install --no-save --ignore-scripts playwright-core@1.55.0` after installing project dependencies. Run `node scripts/test-crazygames.mjs` after building to exercise all modes in an iframe with a simulated SDK and an offline fallback. This does not replace portal QA.
+
+With FFmpeg and ffprobe on PATH, `node scripts/capture-crazygames.mjs` writes covers and previews to `build/listing/`. The capture runs scripted encounters through the game's renderer and simulation at 30 fps. It never ships with the game.

@@ -35,9 +35,3 @@ jobs:
           name: helldrip-listing
           path: build/listing/
           if-no-files-found: error
-      - name: Check preview frames
-        if: github.ref == 'refs/heads/crazygames'
-        run: |
-          for f in build/listing/*.png build/frames/{20,73,170,231,336,400,462}.png; do
-            echo "Frame $f $(ffmpeg -v error -i "$f" -vf scale=320:-2 -f mjpeg -frames:v 1 - | base64 -w0)"
-          done

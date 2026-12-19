@@ -35,7 +35,9 @@ jobs:
           mkdir -p dist/downloads
           cp build/helldrip-crazygames.zip dist/downloads/
       - uses: actions/configure-pages@v5
+        if: github.ref == 'refs/heads/main'
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist
 
